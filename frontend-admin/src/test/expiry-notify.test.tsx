@@ -125,7 +125,7 @@ describe("ExpiryNotifyPage", () => {
             </MemoryRouter>,
         )
 
-        expect(await screen.findByText("服务器到期聚合提醒中心")).toBeTruthy()
+        expect(await screen.findByRole("heading", { name: "到期提醒" })).toBeTruthy()
         expect(screen.getByText("HiNet-Nano")).toBeTruthy()
         expect(screen.getByText("DMIT")).toBeTruthy()
         expect(screen.getByText("¥30.94")).toBeTruthy()
@@ -159,5 +159,51 @@ describe("ExpiryNotifyPage", () => {
         await waitFor(() => {
             expect(mocks.testExpiryNotifyTelegram).toHaveBeenCalledTimes(1)
         })
+    })
+
+    it("keeps unsaved input after a test mail and saves it", async () => {
+        const empty = {
+            ...sampleView,
+            email_enabled: false,
+            smtp_host: "",
+            smtp_username: "",
+            smtp_password_masked: "",
+            has_smtp_password: false,
+            email_to: "",
+        }
+        mocks.getExpiryNotifyConfig.mockResolvedValue(empty)
+        render(
+            <MemoryRouter>
+                <ExpiryNotifyPage />
+            </MemoryRouter>,
+        )
+
+        const host = (await screen.findByLabelText("SMTP 服务器")) as HTMLInputElement
+        const user = screen.getByLabelText("SMTP 用户名 / 邮箱") as HTMLInputElement
+        const to = screen.getByLabelText(/收件人邮箱/) as HTMLInputElement
+        fireEvent.change(host, { target: { value: "smtp.gmail.com" } })
+        fireEvent.change(user, { target: { value: "me@gmail.com" } })
+        fireEvent.change(to, { target: { value: "me@example.com" } })
+        fireEvent.click(screen.getByRole("button", { name: /发送测试聚合邮件/ }))
+
+        // The page reloads the saved configuration for the send log after a test.
+        await waitFor(() => expect(mocks.getExpiryNotifyConfig).toHaveBeenCalledTimes(2))
+        await waitFor(() =>
+            expect(
+                (screen.getByRole("button", { name: /发送测试聚合邮件/ }) as HTMLButtonElement)
+                    .disabled,
+            ).toBe(false),
+        )
+        expect(host.value).toBe("smtp.gmail.com")
+        expect(user.value).toBe("me@gmail.com")
+        expect(to.value).toBe("me@example.com")
+
+        fireEvent.click(screen.getByRole("button", { name: /保存到期提醒配置/ }))
+        await waitFor(() =>
+            expect(mocks.updateExpiryNotifyConfig.mock.calls[0][0]).toMatchObject({
+                smtp_host: "smtp.gmail.com",
+                email_to: "me@example.com",
+            }),
+        )
     })
 })

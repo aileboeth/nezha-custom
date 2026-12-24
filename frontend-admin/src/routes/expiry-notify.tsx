@@ -186,7 +186,8 @@ export default function ExpiryNotifyPage() {
         try {
             const data = await getExpiryNotifyConfig()
             setView(data)
-            setForm(toFormPayload(data))
+            // A silent refresh follows tests and sends: never replace what is being typed.
+            if (!silent) setForm(toFormPayload(data))
         } catch (err: any) {
             toast.error("加载到期提醒配置失败", { description: err?.message })
         } finally {
@@ -281,7 +282,11 @@ export default function ExpiryNotifyPage() {
             setView(updated)
             setForm(toFormPayload(updated))
             setStatusMessage("到期提醒配置已保存生效")
-            toast.success("到期提醒配置已保存")
+            if (updated.smtp_username && !updated.email_enabled) {
+                toast.warning("已保存，但「邮箱提醒」开关还没打开，到期提醒不会发邮件")
+            } else {
+                toast.success("到期提醒配置已保存")
+            }
         } catch (err: any) {
             toast.error("保存失败", { description: err?.message })
         } finally {
@@ -306,7 +311,9 @@ export default function ExpiryNotifyPage() {
         try {
             const res = await testExpiryNotifyEmail(form)
             setStatusMessage(res.message)
-            toast.success("测试邮件发送成功", { description: res.message })
+            toast.success("测试邮件发送成功，记得点「保存到期提醒配置」", {
+                description: res.message,
+            })
             await loadData(true)
         } catch (err: any) {
             toast.error("测试邮件发送失败", { description: err?.message })
