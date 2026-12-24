@@ -28,6 +28,12 @@ const (
 	NotificationRequestMethodPOST
 )
 
+// NotificationURLMail as the URL sends the notification by mail instead of calling a webhook.
+const NotificationURLMail = "mailto:"
+
+// MailSender is installed by the singleton package, which owns the SMTP account.
+var MailSender func(ctx context.Context, message string) error
+
 type NotificationServerBundle struct {
 	Notification *Notification
 	Server       *Server
@@ -166,6 +172,15 @@ func (ns *NotificationServerBundle) Send(message string) error {
 // request that is already waiting for the webhook, as soon as it is canceled.
 func (ns *NotificationServerBundle) SendContext(ctx context.Context, message string) error {
 	n := ns.Notification
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(n.URL)), NotificationURLMail) {
+		if strings.TrimSpace(n.URL) != NotificationURLMail {
+			return errors.New("邮件通知的地址只写 mailto: 即可，收件人在「到期提醒」里设置")
+		}
+		if MailSender == nil {
+			return errors.New("mail is not available")
+		}
+		return MailSender(ctx, message)
+	}
 	verifyTLS := n.VerifyTLS != nil && *n.VerifyTLS
 
 	reqBody, err := ns.reqBody(message)

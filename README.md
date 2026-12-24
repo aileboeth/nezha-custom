@@ -50,6 +50,10 @@ nezha-custom/
 - 日期统一按面板时区计算，与浏览器所在时区无关。
 - 接口：`GET/POST /api/v1/subscription`、`PATCH/DELETE /api/v1/subscription/:id`、`POST /api/v1/subscription/:id/renew`，仅管理员。
 
+### 本 fork 新增：邮件通知
+
+通知方式的 URL 填 `mailto:` 即改为发邮件（掉线、恢复、负载等告警都可用），发信账号和收件人沿用后台「到期提醒」里的 SMTP 设置。
+
 ## 1. 本地构建面板 Docker 镜像（需 Docker Desktop 或 WSL）
 
 根目录的 `Dockerfile` 会自动依次编译本地的 `frontend-user`、`frontend-admin` 和 `dashboard`，打包成一个最小体积的 Linux 镜像（`busybox:stable-musl`）。
