@@ -1,13 +1,18 @@
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { CustomModalDialog } from "@/features/theme-custom/CustomModalDialog";
+import {
+	CURRENCY_CODES,
+	CURRENCY_SYMBOLS,
+	type CurrencyCode,
+	currencyLabel,
+} from "@/features/theme-custom/currencies";
 import { cn } from "@/lib/utils";
 import {
 	type Subscription,
-	type SubscriptionCurrency,
 	type SubscriptionCycle,
 	type SubscriptionInput,
 	useSubscriptionActions,
@@ -15,7 +20,6 @@ import {
 import { BRANDS, BrandIcon, detectBrand } from "./brands";
 import { addMonths, CYCLE_LABELS } from "./items";
 
-const CURRENCIES: SubscriptionCurrency[] = ["USD", "CNY", "HKD", "EUR", "GBP"];
 const CATEGORIES = ["AI", "域名", "工具", "网盘", "影音", "其他"];
 
 export function emptySubscription(
@@ -185,18 +189,28 @@ export function SubscriptionDialog({
 					<div className="grid grid-cols-2 gap-3">
 						<Field label="价格">
 							<div className="flex rounded-md border border-input bg-background focus-within:border-foreground/40">
-								<select
-									aria-label="币种"
-									value={form.currency}
-									onChange={(e) =>
-										set({ currency: e.target.value as SubscriptionCurrency })
-									}
-									className="rounded-l-md bg-transparent pl-3 text-sm text-muted-foreground outline-none"
-								>
-									{CURRENCIES.map((c) => (
-										<option key={c}>{c}</option>
-									))}
-								</select>
+								{/* Closed: just the symbol. Open: symbol and name of every currency. */}
+								<span className="relative flex shrink-0 items-center gap-1 rounded-l-md border-r border-input pr-2 pl-3 text-sm has-focus-visible:outline-2">
+									{CURRENCY_SYMBOLS[form.currency]}
+									<ChevronDown
+										aria-hidden="true"
+										className="size-3.5 text-muted-foreground"
+									/>
+									<select
+										aria-label="币种"
+										value={form.currency}
+										onChange={(e) =>
+											set({ currency: e.target.value as CurrencyCode })
+										}
+										className="absolute inset-0 w-full cursor-pointer opacity-0"
+									>
+										{CURRENCY_CODES.map((code) => (
+											<option key={code} value={code}>
+												{currencyLabel(code)}
+											</option>
+										))}
+									</select>
+								</span>
 								<input
 									required
 									aria-label="金额"

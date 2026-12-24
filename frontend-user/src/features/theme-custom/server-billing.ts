@@ -4,24 +4,14 @@ import {
 	parsePublicNote,
 } from "@/lib/utils";
 import type { CycleTransferStats, NezhaServer } from "@/types/nezha-api";
+import {
+	CURRENCY_SYMBOLS,
+	type CurrencyCode,
+	DEFAULT_EXCHANGE_RATES,
+	detectCurrency,
+} from "./currencies";
 
-export type CurrencyCode = "CNY" | "USD" | "HKD" | "EUR" | "GBP";
-
-export const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
-	CNY: "￥",
-	USD: "$",
-	HKD: "HK$",
-	EUR: "€",
-	GBP: "£",
-};
-
-export const DEFAULT_EXCHANGE_RATES: Record<CurrencyCode, number> = {
-	CNY: 1,
-	USD: 0.14,
-	HKD: 1.08,
-	EUR: 0.13,
-	GBP: 0.11,
-};
+export { CURRENCY_SYMBOLS, type CurrencyCode, DEFAULT_EXCHANGE_RATES };
 
 let cachedRates: Record<string, number> | null = null;
 let cachedRatesTs = 0;
@@ -89,18 +79,6 @@ export interface ParsedServerBilling {
 	autoRenewal: boolean;
 }
 
-const KNOWN_SYMBOL_LIST: Array<{
-	match: RegExp;
-	code: CurrencyCode;
-	sym: string;
-}> = [
-	{ match: /HK\$|HKD/i, code: "HKD", sym: "HK$" },
-	{ match: /US\$|\$|USD/i, code: "USD", sym: "$" },
-	{ match: /€|EUR/i, code: "EUR", sym: "€" },
-	{ match: /£|GBP/i, code: "GBP", sym: "£" },
-	{ match: /¥|￥|CNY|RMB/i, code: "CNY", sym: "￥" },
-];
-
 export function normalizePeriod(cycleRaw: string): {
 	period: BillingPeriodType;
 	cycleDays: number;
@@ -143,25 +121,9 @@ export function parseCurrencyAndAmount(
 	fallbackSymbol = "$",
 ): { value: number; currencyCode: CurrencyCode; currencySymbol: string } {
 	const cleaned = (amountStr || "").trim();
-	let currencyCode: CurrencyCode =
-		fallbackSymbol === "￥" || fallbackSymbol === "¥"
-			? "CNY"
-			: fallbackSymbol === "€"
-				? "EUR"
-				: fallbackSymbol === "£"
-					? "GBP"
-					: fallbackSymbol === "HK$"
-						? "HKD"
-						: "USD";
-	let currencySymbol = fallbackSymbol || "$";
-
-	for (const entry of KNOWN_SYMBOL_LIST) {
-		if (entry.match.test(cleaned)) {
-			currencyCode = entry.code;
-			currencySymbol = entry.sym;
-			break;
-		}
-	}
+	const currencyCode =
+		detectCurrency(cleaned) ?? detectCurrency(fallbackSymbol) ?? "USD";
+	const currencySymbol = CURRENCY_SYMBOLS[currencyCode];
 
 	const numMatch = cleaned.replace(/,/g, "").match(/[\d.]+/);
 	const value = numMatch ? Number.parseFloat(numMatch[0]) : 0;

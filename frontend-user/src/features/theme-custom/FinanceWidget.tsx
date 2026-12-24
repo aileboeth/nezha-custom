@@ -2,6 +2,7 @@ import { BarChart3, Building2, RefreshCw, Wallet, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { safeLocalStorage } from "@/lib/storage";
 import type { NezhaServer } from "@/types/nezha-api";
+import { CURRENCY_CODES, currencyLabel } from "./currencies";
 import {
 	CURRENCY_SYMBOLS,
 	type CurrencyCode,
@@ -11,14 +12,6 @@ import {
 	parseServerBilling,
 } from "./server-billing";
 import { useThemeConfig } from "./theme-config";
-
-const CURRENCIES: Array<{ value: CurrencyCode; label: string }> = [
-	{ value: "CNY", label: "CNY (￥)" },
-	{ value: "USD", label: "USD ($)" },
-	{ value: "HKD", label: "HKD (HK$)" },
-	{ value: "EUR", label: "EUR (€)" },
-	{ value: "GBP", label: "GBP (£)" },
-];
 
 type FinanceTab = "overview" | "cashflow" | "ranking";
 
@@ -239,9 +232,7 @@ export function FinanceWidget({
 	const sym = CURRENCY_SYMBOLS[currency] || currency;
 	const fmt = (cnyVal: number) => `${sym}${(cnyVal * targetRate).toFixed(2)}`;
 	const rateHint =
-		currency === "CNY"
-			? ""
-			: `1 ${currency} ≈ ${(1 / targetRate).toFixed(2)} CNY`;
+		currency === "CNY" ? "" : `1 ${sym} ≈ ¥${(1 / targetRate).toPrecision(3)}`;
 
 	const activeBucket =
 		summary.buckets.find((b) => b.key === selectedMonthKey) ??
@@ -552,9 +543,9 @@ export function FinanceWidget({
 							}}
 							className="rounded-md border border-border/70 bg-background px-2 py-1 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary"
 						>
-							{CURRENCIES.map((c) => (
-								<option key={c.value} value={c.value}>
-									{c.label}
+							{CURRENCY_CODES.map((code) => (
+								<option key={code} value={code}>
+									{currencyLabel(code)}
 								</option>
 							))}
 						</select>

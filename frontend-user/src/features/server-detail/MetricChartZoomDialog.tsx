@@ -255,7 +255,12 @@ const MemoZoomPlot = memo(function MemoZoomPlot<
 				<AreaChart
 					accessibilityLayer
 					data={data}
-					margin={{ top: 12, left: isSmUp ? 8 : 2, right: isSmUp ? 16 : 8, bottom: 4 }}
+					margin={{
+						top: 12,
+						left: isSmUp ? 8 : 2,
+						right: isSmUp ? 16 : 8,
+						bottom: 4,
+					}}
 				>
 					{chartBody}
 				</AreaChart>
@@ -263,7 +268,12 @@ const MemoZoomPlot = memo(function MemoZoomPlot<
 				<LineChart
 					accessibilityLayer
 					data={data}
-					margin={{ top: 12, left: isSmUp ? 8 : 2, right: isSmUp ? 16 : 8, bottom: 4 }}
+					margin={{
+						top: 12,
+						left: isSmUp ? 8 : 2,
+						right: isSmUp ? 16 : 8,
+						bottom: 4,
+					}}
 				>
 					{chartBody}
 				</LineChart>
@@ -1106,7 +1116,8 @@ export function MetricChartZoomDialog<T extends { timeStamp: string }>({
 					<kbd className="rounded border border-stone-300 px-1 py-0.5 font-mono text-[10px] dark:border-stone-700">
 						Ctrl
 					</kbd>{" "}
-					+ 滚轮（或双指捏合）以鼠标位置为中心缩放；左键拖拽可框选放大；放大后可拖动下方滑块或{" "}
+					+
+					滚轮（或双指捏合）以鼠标位置为中心缩放；左键拖拽可框选放大；放大后可拖动下方滑块或{" "}
 					<kbd className="rounded border border-stone-300 px-1 py-0.5 font-mono text-[10px] dark:border-stone-700">
 						Shift
 					</kbd>{" "}

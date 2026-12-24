@@ -159,3 +159,10 @@ func TestRenewServerBilling(t *testing.T) {
 		t.Error("unknown server accepted")
 	}
 }
+
+func TestRenewalCostsKeepCurrenciesApart(t *testing.T) {
+	got := summarizeRenewalCosts([]ExpiryAlertEntry{{Amount: "₺499.99"}, {Amount: "¥30"}, {Amount: "$3"}, {Amount: "₹1,999"}, {Amount: "$5"}, {Amount: "免费"}})
+	if got != "¥30.00 + $8.00 + ₺499.99 + ₹1999.00" {
+		t.Error(got)
+	}
+}

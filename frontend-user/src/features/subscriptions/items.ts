@@ -171,8 +171,10 @@ export function cycleProgress(item: PayItem): number {
 }
 
 export function formatMoney(amount: number, currency: CurrencyCode): string {
-	const symbol = currency === "CNY" ? "¥" : CURRENCY_SYMBOLS[currency];
-	return `${symbol}${amount.toLocaleString("en-US", {
+	const symbol = CURRENCY_SYMBOLS[currency];
+	// "RM 20" reads better than "RM20"; signs stay attached.
+	const gap = /[A-Za-z]$/.test(symbol) ? " " : "";
+	return `${symbol}${gap}${amount.toLocaleString("en-US", {
 		minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
 		maximumFractionDigits: 2,
 	})}`;

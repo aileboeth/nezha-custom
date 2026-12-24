@@ -24,8 +24,7 @@ export function getStabilityMeta(
 			label: "暂无数据",
 			shortLabel: "无数据",
 			symbol: "—",
-			badgeClass:
-				"border-border/70 bg-muted/60 text-muted-foreground",
+			badgeClass: "border-border/70 bg-muted/60 text-muted-foreground",
 			textClass: "text-muted-foreground",
 		};
 	}
@@ -80,7 +79,9 @@ export interface CellHeatStyle {
 	isAlert: boolean;
 }
 
-export function getCellHeatStyle(cell: LatencyCellStats | undefined): CellHeatStyle {
+export function getCellHeatStyle(
+	cell: LatencyCellStats | undefined,
+): CellHeatStyle {
 	if (!cell || (cell.avg_ms == null && cell.loss_percent === 0)) {
 		return {
 			pillClass: "border-border/45 bg-muted/30 text-muted-foreground",
@@ -91,7 +92,11 @@ export function getCellHeatStyle(cell: LatencyCellStats | undefined): CellHeatSt
 	}
 
 	// Highlight instability / heavy packet loss strongly even if average ms is low!
-	if (cell.avg_ms == null || cell.loss_percent >= 3 || cell.stability_score < 55) {
+	if (
+		cell.avg_ms == null ||
+		cell.loss_percent >= 3 ||
+		cell.stability_score < 55
+	) {
 		return {
 			pillClass:
 				"border-rose-500/40 bg-rose-500/12 dark:border-rose-400/40 dark:bg-rose-500/16",
@@ -100,7 +105,11 @@ export function getCellHeatStyle(cell: LatencyCellStats | undefined): CellHeatSt
 			isAlert: true,
 		};
 	}
-	if (cell.loss_percent >= 0.5 || cell.stability_score < 75 || cell.avg_ms >= 240) {
+	if (
+		cell.loss_percent >= 0.5 ||
+		cell.stability_score < 75 ||
+		cell.avg_ms >= 240
+	) {
 		return {
 			pillClass:
 				"border-amber-500/40 bg-amber-500/12 dark:border-amber-400/35 dark:bg-amber-500/16",
@@ -214,11 +223,15 @@ export interface FleetHighlights {
 export function computeFleetHighlights(
 	servers: readonly LatencyOverviewServer[],
 ): FleetHighlights {
-	const withLatency = servers.filter((s) => s.avg_ms != null && s.monitor_count > 0);
+	const withLatency = servers.filter(
+		(s) => s.avg_ms != null && s.monitor_count > 0,
+	);
 	const withStability = servers.filter(
 		(s) => s.stability_score != null && s.monitor_count > 0,
 	);
-	const withJitter = servers.filter((s) => s.jitter_ms != null && s.monitor_count > 0);
+	const withJitter = servers.filter(
+		(s) => s.jitter_ms != null && s.monitor_count > 0,
+	);
 
 	const fastest =
 		withLatency.length > 0

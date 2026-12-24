@@ -36,6 +36,10 @@ import {
 	SubscriptionDialog,
 } from "@/features/subscriptions/SubscriptionDialog";
 import {
+	CURRENCY_CODES,
+	currencyLabel,
+} from "@/features/theme-custom/currencies";
+import {
 	CURRENCY_SYMBOLS,
 	type CurrencyCode,
 	DEFAULT_EXCHANGE_RATES,
@@ -485,8 +489,10 @@ export default function Subscriptions() {
 						}}
 						className="h-9 rounded-full border border-input bg-card px-3 text-sm outline-none"
 					>
-						{Object.keys(CURRENCY_SYMBOLS).map((code) => (
-							<option key={code}>{code}</option>
+						{CURRENCY_CODES.map((code) => (
+							<option key={code} value={code}>
+								{currencyLabel(code)}
+							</option>
 						))}
 					</select>
 					<Button size="sm" className="rounded-full" onClick={() => openNew()}>

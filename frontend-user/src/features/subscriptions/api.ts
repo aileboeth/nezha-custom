@@ -1,17 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { CurrencyCode } from "@/features/theme-custom/currencies";
 import { useLoginUser } from "@/hooks/use-login-user";
 import { requestJson } from "@/lib/http";
 import { getCsrfToken } from "@/lib/nezha-api";
 
 export type SubscriptionCycle = "month" | "quarter" | "half-year" | "year";
-export type SubscriptionCurrency = "CNY" | "USD" | "HKD" | "EUR" | "GBP";
 
 export interface SubscriptionInput {
 	name: string;
 	icon: string;
 	category: string;
 	amount: number;
-	currency: SubscriptionCurrency;
+	currency: CurrencyCode;
 	cycle: SubscriptionCycle;
 	next_date: string; // YYYY-MM-DD
 	auto_renewal: boolean;

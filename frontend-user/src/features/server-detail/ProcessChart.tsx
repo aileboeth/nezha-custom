@@ -101,70 +101,70 @@ export function ProcessChart({
 							config={chartConfig}
 							className="aspect-auto h-[130px] w-full"
 						>
-						{isLoading ? (
-							<ChartSkeleton />
-						) : (
-							<AreaChart
-								syncId="serverDetailCharts"
-								syncMethod="value"
-								accessibilityLayer
-								data={displayData}
-								margin={{
-									top: 12,
-									left: 12,
-									right: 12,
-								}}
-							>
-								<CartesianGrid vertical={false} />
-								<XAxis
-									dataKey="timeStamp"
-									tickLine={false}
-									axisLine={false}
-									tickMargin={8}
-									minTickGap={200}
-									interval="preserveStartEnd"
-									tickFormatter={(value) => formatRelativeTime(value)}
-								/>
-								<YAxis
-									tickLine={false}
-									axisLine={false}
-									mirror={true}
-									tickMargin={-15}
-								/>
-								<ChartTooltip
-									isAnimationActive={false}
-									content={
-										<ChartTooltipContent
-											indicator={"dot"}
-											labelFormatter={(_, payload) => {
-												return formatTime(
-													Number(payload[0]?.payload?.timeStamp),
-												);
-											}}
-											formatter={(value) => (
-												<div className="flex flex-1 items-center justify-between leading-none">
-													<span className="text-muted-foreground">
-														{t("serverDetailChart.process")}
-													</span>
-													<span className="ml-2 font-medium text-foreground tabular-nums">
-														{Number(value).toFixed(0)}
-													</span>
-												</div>
-											)}
-										/>
-									}
-								/>
-								<Area
-									isAnimationActive={false}
-									dataKey="process"
-									type="step"
-									fill="hsl(var(--chart-2))"
-									fillOpacity={0.3}
-									stroke="hsl(var(--chart-2))"
-								/>
-							</AreaChart>
-						)}
-					</ChartContainer>
+							{isLoading ? (
+								<ChartSkeleton />
+							) : (
+								<AreaChart
+									syncId="serverDetailCharts"
+									syncMethod="value"
+									accessibilityLayer
+									data={displayData}
+									margin={{
+										top: 12,
+										left: 12,
+										right: 12,
+									}}
+								>
+									<CartesianGrid vertical={false} />
+									<XAxis
+										dataKey="timeStamp"
+										tickLine={false}
+										axisLine={false}
+										tickMargin={8}
+										minTickGap={200}
+										interval="preserveStartEnd"
+										tickFormatter={(value) => formatRelativeTime(value)}
+									/>
+									<YAxis
+										tickLine={false}
+										axisLine={false}
+										mirror={true}
+										tickMargin={-15}
+									/>
+									<ChartTooltip
+										isAnimationActive={false}
+										content={
+											<ChartTooltipContent
+												indicator={"dot"}
+												labelFormatter={(_, payload) => {
+													return formatTime(
+														Number(payload[0]?.payload?.timeStamp),
+													);
+												}}
+												formatter={(value) => (
+													<div className="flex flex-1 items-center justify-between leading-none">
+														<span className="text-muted-foreground">
+															{t("serverDetailChart.process")}
+														</span>
+														<span className="ml-2 font-medium text-foreground tabular-nums">
+															{Number(value).toFixed(0)}
+														</span>
+													</div>
+												)}
+											/>
+										}
+									/>
+									<Area
+										isAnimationActive={false}
+										dataKey="process"
+										type="step"
+										fill="hsl(var(--chart-2))"
+										fillOpacity={0.3}
+										stroke="hsl(var(--chart-2))"
+									/>
+								</AreaChart>
+							)}
+						</ChartContainer>
 					</div>
 				</section>
 			</CardContent>

@@ -600,13 +600,13 @@ var amountNumberRegex = regexp.MustCompile(`([0-9]+(?:\.[0-9]+)?)`)
 
 func summarizeRenewalCosts(entries []ExpiryAlertEntry) string {
 	totals := make(map[string]float64)
-	order := []string{"¥", "$", "€", "£", "HK$"}
+	order := model.CurrencySymbols()
 	for _, e := range entries {
 		raw := strings.TrimSpace(e.Amount)
 		if raw == "" {
 			continue
 		}
-		m := amountNumberRegex.FindStringSubmatch(raw)
+		m := amountNumberRegex.FindStringSubmatch(strings.ReplaceAll(raw, ",", ""))
 		if len(m) < 2 {
 			continue
 		}
@@ -614,18 +614,8 @@ func summarizeRenewalCosts(entries []ExpiryAlertEntry) string {
 		if err != nil || val <= 0 {
 			continue
 		}
-		upper := strings.ToUpper(raw)
-		cur := "¥"
-		switch {
-		case strings.Contains(upper, "HK$") || strings.Contains(upper, "HKD"):
-			cur = "HK$"
-		case strings.Contains(raw, "$") || strings.Contains(upper, "USD"):
-			cur = "$"
-		case strings.Contains(raw, "€") || strings.Contains(upper, "EUR"):
-			cur = "€"
-		case strings.Contains(raw, "£") || strings.Contains(upper, "GBP"):
-			cur = "£"
-		case strings.Contains(raw, "¥") || strings.Contains(raw, "￥") || strings.Contains(upper, "CNY") || strings.Contains(upper, "RMB"):
+		cur := model.DetectCurrencySymbol(raw)
+		if cur == "" {
 			cur = "¥"
 		}
 		totals[cur] += val

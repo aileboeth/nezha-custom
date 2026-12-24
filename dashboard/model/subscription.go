@@ -26,14 +26,6 @@ var subscriptionCycleMonths = map[string]int{
 	SubscriptionCycleYear:     12,
 }
 
-var subscriptionCurrencySymbols = map[string]string{
-	"CNY": "¥",
-	"USD": "$",
-	"HKD": "HK$",
-	"EUR": "€",
-	"GBP": "£",
-}
-
 // Subscription is a recurring payment that is not a monitored server: AI plans, domains, memberships…
 // Server billing keeps living in Server.PublicNote; both feed the same calendar, totals and reminders.
 type Subscription struct {
@@ -89,7 +81,7 @@ func (f SubscriptionForm) ApplyTo(s *Subscription) error {
 		return errors.New("金额无效")
 	}
 	currency := strings.ToUpper(strings.TrimSpace(f.Currency))
-	if _, ok := subscriptionCurrencySymbols[currency]; !ok {
+	if CurrencySymbol(currency) == "" {
 		return errors.New("不支持的币种")
 	}
 	if _, ok := subscriptionCycleMonths[f.Cycle]; !ok {
@@ -126,7 +118,7 @@ func (f SubscriptionForm) ApplyTo(s *Subscription) error {
 // AmountLabel renders the price the way server billing does, e.g. "$20" or "¥68.50".
 func (s *Subscription) AmountLabel() string {
 	text := strings.TrimSuffix(strconv.FormatFloat(s.Amount, 'f', 2, 64), ".00")
-	return subscriptionCurrencySymbols[s.Currency] + text
+	return CurrencySymbol(s.Currency) + text
 }
 
 // CycleLabel is the Chinese unit shared with server billing.
