@@ -145,11 +145,7 @@
 
 /* Keep sticky row header opaque on hover so scrolling columns stay hidden behind it */
 .latency-matrix-table tbody tr:hover th[scope="row"] {
-	background: color-mix(
-		in oklab,
-		hsl(var(--card)) 88%,
-		hsl(var(--foreground)) 12%
-	);
+	background: color-mix(in oklab, hsl(var(--card)) 88%, hsl(var(--foreground)) 12%);
 }
 
 /* Visually hidden live status region for sort announcements */

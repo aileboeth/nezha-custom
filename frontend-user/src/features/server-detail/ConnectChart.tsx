@@ -105,83 +105,83 @@ export function ConnectChart({
 							config={chartConfig}
 							className="aspect-auto h-[130px] w-full"
 						>
-							{isConnectLoading ? (
-								<ChartSkeleton />
-							) : (
-								<LineChart
-									syncId="serverDetailCharts"
-									syncMethod="value"
-									accessibilityLayer
-									data={displayData}
-									margin={{
-										top: 12,
-										left: 12,
-										right: 12,
-									}}
-								>
-									<CartesianGrid vertical={false} />
-									<XAxis
-										dataKey="timeStamp"
-										tickLine={false}
-										axisLine={false}
-										tickMargin={8}
-										minTickGap={200}
-										interval="preserveStartEnd"
-										tickFormatter={(value) => formatRelativeTime(value)}
-									/>
-									<YAxis
-										tickLine={false}
-										axisLine={false}
-										mirror={true}
-										tickMargin={-15}
-										type="number"
-										interval="preserveStartEnd"
-									/>
-									<ChartTooltip
-										isAnimationActive={false}
-										content={
-											<ChartTooltipContent
-												indicator="dot"
-												labelFormatter={(_, payload) => {
-													return formatTime(
-														Number(payload[0]?.payload?.timeStamp),
-													);
-												}}
-												formatter={(value, name) => {
-													const label = name === "tcp" ? "TCP" : "UDP";
-													return (
-														<div className="flex flex-1 items-center justify-between leading-none">
-															<span className="text-muted-foreground">
-																{label}
-															</span>
-															<span className="ml-2 font-medium text-foreground tabular-nums">
-																{Number(value).toFixed(0)}
-															</span>
-														</div>
-													);
-												}}
-											/>
-										}
-									/>
-									<Line
-										isAnimationActive={false}
-										dataKey="tcp"
-										type="linear"
-										stroke="hsl(var(--chart-1))"
-										strokeWidth={1}
-										dot={false}
-									/>
-									<Line
-										isAnimationActive={false}
-										dataKey="udp"
-										type="linear"
-										stroke="hsl(var(--chart-4))"
-										strokeWidth={1}
-										dot={false}
-									/>
-								</LineChart>
-							)}
-						</ChartContainer>
+						{isConnectLoading ? (
+							<ChartSkeleton />
+						) : (
+							<LineChart
+								syncId="serverDetailCharts"
+								syncMethod="value"
+								accessibilityLayer
+								data={displayData}
+								margin={{
+									top: 12,
+									left: 12,
+									right: 12,
+								}}
+							>
+								<CartesianGrid vertical={false} />
+								<XAxis
+									dataKey="timeStamp"
+									tickLine={false}
+									axisLine={false}
+									tickMargin={8}
+									minTickGap={200}
+									interval="preserveStartEnd"
+									tickFormatter={(value) => formatRelativeTime(value)}
+								/>
+								<YAxis
+									tickLine={false}
+									axisLine={false}
+									mirror={true}
+									tickMargin={-15}
+									type="number"
+									interval="preserveStartEnd"
+								/>
+								<ChartTooltip
+									isAnimationActive={false}
+									content={
+										<ChartTooltipContent
+											indicator="dot"
+											labelFormatter={(_, payload) => {
+												return formatTime(
+													Number(payload[0]?.payload?.timeStamp),
+												);
+											}}
+											formatter={(value, name) => {
+												const label = name === "tcp" ? "TCP" : "UDP";
+												return (
+													<div className="flex flex-1 items-center justify-between leading-none">
+														<span className="text-muted-foreground">
+															{label}
+														</span>
+														<span className="ml-2 font-medium text-foreground tabular-nums">
+															{Number(value).toFixed(0)}
+														</span>
+													</div>
+												);
+											}}
+										/>
+									}
+								/>
+								<Line
+									isAnimationActive={false}
+									dataKey="tcp"
+									type="linear"
+									stroke="hsl(var(--chart-1))"
+									strokeWidth={1}
+									dot={false}
+								/>
+								<Line
+									isAnimationActive={false}
+									dataKey="udp"
+									type="linear"
+									stroke="hsl(var(--chart-4))"
+									strokeWidth={1}
+									dot={false}
+								/>
+							</LineChart>
+						)}
+					</ChartContainer>
 					</div>
 				</section>
 			</CardContent>

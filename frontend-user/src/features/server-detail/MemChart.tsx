@@ -144,86 +144,86 @@ export function MemChart({
 							config={chartConfig}
 							className="aspect-auto h-[130px] w-full"
 						>
-							{isMemLoading ? (
-								<ChartSkeleton />
-							) : (
-								<AreaChart
-									syncId="serverDetailCharts"
-									syncMethod="value"
-									accessibilityLayer
-									data={displayData}
-									margin={{
-										top: 12,
-										left: 12,
-										right: 12,
-									}}
-								>
-									<CartesianGrid vertical={false} />
-									<XAxis
-										dataKey="timeStamp"
-										tickLine={false}
-										axisLine={false}
-										tickMargin={8}
-										minTickGap={200}
-										interval="preserveStartEnd"
-										tickFormatter={(value) => formatRelativeTime(value)}
-									/>
-									<YAxis
-										tickLine={false}
-										axisLine={false}
-										mirror={true}
-										tickMargin={-15}
-										domain={[0, 100]}
-										tickFormatter={(value) => `${value}%`}
-									/>
-									<ChartTooltip
-										isAnimationActive={false}
-										content={
-											<ChartTooltipContent
-												indicator="dot"
-												labelFormatter={(_, payload) => {
-													return formatTime(
-														Number(payload[0]?.payload?.timeStamp),
-													);
-												}}
-												formatter={(value, name) => {
-													const label =
-														name === "mem"
-															? t("serverDetailChart.mem")
-															: t("serverDetailChart.swap");
-													return (
-														<div className="flex flex-1 items-center justify-between leading-none">
-															<span className="text-muted-foreground">
-																{label}
-															</span>
-															<span className="ml-2 font-medium text-foreground tabular-nums">
-																{Number(value).toFixed(1)}%
-															</span>
-														</div>
-													);
-												}}
-											/>
-										}
-									/>
-									<Area
-										isAnimationActive={false}
-										dataKey="mem"
-										type="step"
-										fill="hsl(var(--chart-8))"
-										fillOpacity={0.3}
-										stroke="hsl(var(--chart-8))"
-									/>
-									<Area
-										isAnimationActive={false}
-										dataKey="swap"
-										type="step"
-										fill="hsl(var(--chart-10))"
-										fillOpacity={0.3}
-										stroke="hsl(var(--chart-10))"
-									/>
-								</AreaChart>
-							)}
-						</ChartContainer>
+						{isMemLoading ? (
+							<ChartSkeleton />
+						) : (
+							<AreaChart
+								syncId="serverDetailCharts"
+								syncMethod="value"
+								accessibilityLayer
+								data={displayData}
+								margin={{
+									top: 12,
+									left: 12,
+									right: 12,
+								}}
+							>
+								<CartesianGrid vertical={false} />
+								<XAxis
+									dataKey="timeStamp"
+									tickLine={false}
+									axisLine={false}
+									tickMargin={8}
+									minTickGap={200}
+									interval="preserveStartEnd"
+									tickFormatter={(value) => formatRelativeTime(value)}
+								/>
+								<YAxis
+									tickLine={false}
+									axisLine={false}
+									mirror={true}
+									tickMargin={-15}
+									domain={[0, 100]}
+									tickFormatter={(value) => `${value}%`}
+								/>
+								<ChartTooltip
+									isAnimationActive={false}
+									content={
+										<ChartTooltipContent
+											indicator="dot"
+											labelFormatter={(_, payload) => {
+												return formatTime(
+													Number(payload[0]?.payload?.timeStamp),
+												);
+											}}
+											formatter={(value, name) => {
+												const label =
+													name === "mem"
+														? t("serverDetailChart.mem")
+														: t("serverDetailChart.swap");
+												return (
+													<div className="flex flex-1 items-center justify-between leading-none">
+														<span className="text-muted-foreground">
+															{label}
+														</span>
+														<span className="ml-2 font-medium text-foreground tabular-nums">
+															{Number(value).toFixed(1)}%
+														</span>
+													</div>
+												);
+											}}
+										/>
+									}
+								/>
+								<Area
+									isAnimationActive={false}
+									dataKey="mem"
+									type="step"
+									fill="hsl(var(--chart-8))"
+									fillOpacity={0.3}
+									stroke="hsl(var(--chart-8))"
+								/>
+								<Area
+									isAnimationActive={false}
+									dataKey="swap"
+									type="step"
+									fill="hsl(var(--chart-10))"
+									fillOpacity={0.3}
+									stroke="hsl(var(--chart-10))"
+								/>
+							</AreaChart>
+						)}
+					</ChartContainer>
 					</div>
 				</section>
 			</CardContent>

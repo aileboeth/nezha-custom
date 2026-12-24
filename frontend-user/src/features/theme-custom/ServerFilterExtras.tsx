@@ -258,9 +258,7 @@ export function ServerFilterExtras({
 					)}
 				>
 					<SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-					<span>
-						{activeChipCount > 0 ? `筛选 (${activeChipCount})` : "筛选"}
-					</span>
+					<span>{activeChipCount > 0 ? `筛选 (${activeChipCount})` : "筛选"}</span>
 				</button>
 
 				{hasActiveFilter && (

@@ -299,19 +299,13 @@ export function LatencyCompareChart({
 									</span>
 									{stab.tier === "unstable" || stab.tier === "shaky" ? (
 										<span
-											className={cn(
-												"text-[10px] font-semibold",
-												stab.textClass,
-											)}
+											className={cn("text-[10px] font-semibold", stab.textClass)}
 										>
 											{stab.symbol}
 										</span>
 									) : null}
 									{selected && (
-										<Check
-											className="h-3 w-3 shrink-0 text-primary"
-											aria-hidden="true"
-										/>
+										<Check className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
 									)}
 								</button>
 							);
@@ -324,10 +318,7 @@ export function LatencyCompareChart({
 				{activeServers.length === 0 || chartRows.length === 0 ? (
 					<div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-border/70 text-sm text-muted-foreground">
 						{hasExplicitEmpty
-							? t(
-									"latencyMatrix.pickServersHint",
-									"请点击上方服务器标签加入曲线对比",
-								)
+							? t("latencyMatrix.pickServersHint", "请点击上方服务器标签加入曲线对比")
 							: t(
 									"latencyMatrix.noCurveData",
 									`当前线路「${activeMonitor?.name ?? ""}」在所选时间段暂无曲线样本`,
