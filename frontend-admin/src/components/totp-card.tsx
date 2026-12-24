@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useMainStore } from "@/hooks/useMainStore"
+import { usePasswordLogin } from "@/hooks/usePasswordLogin"
 import {
     CheckCircle2,
     Copy,
@@ -23,6 +24,8 @@ export function TotpSecurityCard() {
 
     const [step, setStep] = useState<"idle" | "setup" | "recovery" | "disable">("idle")
     const [code, setCode] = useState("")
+    const { passwordLogin } = usePasswordLogin()
+    const [password, setPassword] = useState("")
     const [busy, setBusy] = useState(false)
 
     const [setupData, setSetupData] = useState<TOTPSetupResponse | null>(null)
@@ -58,7 +61,8 @@ export function TotpSecurityCard() {
         if (busy) return
         setBusy(true)
         try {
-            const res = await setupTOTP("")
+            const res = await setupTOTP(password)
+            setPassword("")
             setSetupData(res)
             setCode("")
             setStep("setup")
@@ -94,7 +98,8 @@ export function TotpSecurityCard() {
         if (busy) return
         setBusy(true)
         try {
-            await disableTOTP("", code.trim())
+            await disableTOTP(password, code.trim())
+            setPassword("")
             setCode("")
             const nextProfile = await getProfile()
             setProfile(nextProfile)
@@ -159,8 +164,12 @@ export function TotpSecurityCard() {
             <CardContent className="space-y-4 text-xs">
                 <p className="leading-relaxed text-muted-foreground">
                     采用国际标准 RFC 6238 TOTP 动态口令（每 30 秒刷新 6 位数字），兼容{" "}
-                    <strong>Google Authenticator、Apple 密码、Vaultwarden / Bitwarden、1Password、Microsoft Authenticator</strong>
-                    。开启后即使账号密码泄露，攻击者没有你手机里的 6 位动态码也绝对无法登录，且防重放、防爆破（连续输错自动触发 WAF 封 IP）。
+                    <strong>
+                        Google Authenticator、Apple 密码、Vaultwarden /
+                        Bitwarden、1Password、Microsoft Authenticator
+                    </strong>
+                    。开启后即使账号密码泄露，攻击者没有你手机里的 6
+                    位动态码也绝对无法登录，且防重放、防爆破（连续输错自动触发 WAF 封 IP）。
                 </p>
 
                 {/* 启用后展示一次性应急恢复码 */}
@@ -168,7 +177,9 @@ export function TotpSecurityCard() {
                     <div className="space-y-3 rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-4">
                         <div className="flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-300">
                             <CheckCircle2 className="h-4 w-4" />
-                            <span>2FA 已成功开启！请立刻保存以下 8 个一次性应急恢复码（仅展示这一次）</span>
+                            <span>
+                                2FA 已成功开启！请立刻保存以下 8 个一次性应急恢复码（仅展示这一次）
+                            </span>
                         </div>
                         <p className="text-muted-foreground">
                             万一将来换手机或验证器丢失，登录时点「使用应急恢复码」输入其中任意一个即可救急登录（每个用完自动作废）。
@@ -184,7 +195,12 @@ export function TotpSecurityCard() {
                             ))}
                         </div>
                         <div className="flex flex-wrap gap-2 pt-1">
-                            <Button type="button" size="sm" onClick={copyRecoveryCodes} className="gap-1.5">
+                            <Button
+                                type="button"
+                                size="sm"
+                                onClick={copyRecoveryCodes}
+                                className="gap-1.5"
+                            >
                                 <Copy className="h-3.5 w-3.5" />
                                 复制全部恢复码
                             </Button>
@@ -215,7 +231,23 @@ export function TotpSecurityCard() {
 
                 {/* 未开启时：第 1 步校验密码生成本地二维码 */}
                 {!enabled && step === "idle" && (
-                    <form onSubmit={handleStartSetup} className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+                    <form
+                        onSubmit={handleStartSetup}
+                        className="flex flex-col gap-2.5 sm:flex-row sm:items-end"
+                    >
+                        {passwordLogin && (
+                            <Input
+                                name="password"
+                                type="password"
+                                autoComplete="current-password"
+                                aria-label="当前密码"
+                                placeholder="当前密码"
+                                required
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                className="sm:max-w-[240px]"
+                            />
+                        )}
                         <Button type="submit" disabled={busy} className="gap-1.5">
                             {busy ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -276,10 +308,16 @@ export function TotpSecurityCard() {
 
                             <form onSubmit={handleVerifyAndEnable} className="space-y-2.5">
                                 <div className="space-y-1">
-                                    <Label htmlFor="totp-enable-code" className="text-xs font-semibold">
+                                    <Label
+                                        htmlFor="totp-enable-code"
+                                        className="text-xs font-semibold"
+                                    >
                                         第 2 步：输入验证器里显示的 6 位数字确认启用
                                     </Label>
-                                    <p id="totp-enable-hint" className="text-[11px] text-muted-foreground">
+                                    <p
+                                        id="totp-enable-hint"
+                                        className="text-[11px] text-muted-foreground"
+                                    >
                                         只需输入 6 位纯数字，无需空格。
                                     </p>
                                     <Input
@@ -302,7 +340,11 @@ export function TotpSecurityCard() {
                                     />
                                 </div>
                                 <div className="flex flex-wrap gap-2">
-                                    <Button type="submit" disabled={busy || code.length !== 6} className="gap-1.5">
+                                    <Button
+                                        type="submit"
+                                        disabled={busy || code.length !== 6}
+                                        className="gap-1.5"
+                                    >
                                         {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                                         验证并正式开启 2FA
                                     </Button>
@@ -327,7 +369,9 @@ export function TotpSecurityCard() {
                 {enabled && step === "idle" && (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/5 px-3.5 py-2.5">
                         <span className="text-emerald-800 dark:text-emerald-200">
-                            ✅ 已启用 2FA：新设备登录需通过 Passkey + 6 位动态验证码（或一次性应急恢复码）；已信任的老设备 180 天内掉登录仅需 Passkey。
+                            {passwordLogin
+                                ? "✅ 已启用 2FA：每次用密码登录都需要再输入 6 位动态验证码（或一次性应急恢复码）。"
+                                : "✅ 已启用 2FA：新设备登录需通过 Passkey + 6 位动态验证码（或一次性应急恢复码）；已信任的老设备 180 天内掉登录仅需 Passkey。"}
                         </span>
                         <Button
                             type="button"
@@ -371,6 +415,21 @@ export function TotpSecurityCard() {
                                     className="font-mono"
                                 />
                             </div>
+                            {passwordLogin && (
+                                <div className="space-y-1">
+                                    <Label htmlFor="totp-disable-password" className="text-xs">
+                                        当前密码
+                                    </Label>
+                                    <Input
+                                        id="totp-disable-password"
+                                        type="password"
+                                        autoComplete="current-password"
+                                        required
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                    />
+                                </div>
+                            )}
                         </div>
                         <div className="flex gap-2">
                             <Button type="submit" variant="destructive" size="sm" disabled={busy}>

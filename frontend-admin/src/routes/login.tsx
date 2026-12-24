@@ -1,5 +1,3 @@
-import "webauthn-polyfills"
-
 import {
     AuthPolicyResponse,
     beginPasskeyLogin,
@@ -36,6 +34,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
+import "webauthn-polyfills"
 import { z } from "zod"
 
 const formSchema = z.object({
@@ -193,7 +192,7 @@ function Login() {
         },
     })
 
-    async function onSubmitEmergencyPassword(values: z.infer<typeof formSchema>) {
+    async function onSubmitPassword(values: z.infer<typeof formSchema>) {
         if (submitting) return
         setSubmitting(true)
         try {
@@ -354,18 +353,28 @@ function Login() {
         )
     }
 
-    // Emergency server-side break-glass override ONLY (NZ_EMERGENCY_ALLOW_PASSWORD=1)
-    if (policy?.emergency_password_override) {
+    if (!policy) {
         return (
-            <div className="m-auto mt-24 max-w-xs sm:max-w-sm">
-                <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
-                    ⚠️ 应急救砖模式已启用（<code>NZ_EMERGENCY_ALLOW_PASSWORD=1</code>），密码登录已临时开放。请登录后立即补绑新 Passkey 并移除该环境变量。
-                </div>
+            <div className="m-auto mt-24 flex justify-center" role="status" aria-label="加载中">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+        )
+    }
+
+    // The password works until the first Passkey is bound, or while the break-glass
+    // override (NZ_EMERGENCY_ALLOW_PASSWORD=1) is set. A fresh install has no Passkey yet.
+    if (policy.password_login_enabled) {
+        return (
+            <div className="m-auto mt-24 max-w-xs rounded-xl border bg-card p-6 shadow-xs sm:max-w-sm">
+                <h1 className="mb-5 text-lg font-bold">登录</h1>
+                {policy.emergency_password_override && (
+                    <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+                        ⚠️ 应急救砖模式已启用（<code>NZ_EMERGENCY_ALLOW_PASSWORD=1</code>
+                        ），密码登录已临时开放。请登录后立即补绑新 Passkey 并移除该环境变量。
+                    </div>
+                )}
                 <Form {...form}>
-                    <form
-                        onSubmit={form.handleSubmit(onSubmitEmergencyPassword)}
-                        className="space-y-5"
-                    >
+                    <form onSubmit={form.handleSubmit(onSubmitPassword)} className="space-y-5">
                         <FormField
                             control={form.control}
                             name="username"
@@ -374,7 +383,6 @@ function Login() {
                                     <FormLabel>{t("Username")}</FormLabel>
                                     <FormControl>
                                         <Input
-                                            placeholder="admin"
                                             autoComplete="username"
                                             autoFocus
                                             autoCorrect="off"
@@ -398,7 +406,6 @@ function Login() {
                                         <div className="flex items-center gap-1.5">
                                             <Input
                                                 type={showPassword ? "text" : "password"}
-                                                placeholder="admin"
                                                 autoComplete="current-password"
                                                 required
                                                 {...field}
@@ -429,7 +436,7 @@ function Login() {
                             className="w-full gap-2 rounded-lg shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
                         >
                             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                            应急密码登录
+                            登录
                         </Button>
                     </form>
                 </Form>
@@ -437,7 +444,7 @@ function Login() {
         )
     }
 
-    // Default & Permanent Passkey-Only Sign-In Screen (zero username/password inputs, zero OAuth2)
+    // Passkey-only screen once a Passkey is bound
     return (
         <div className="m-auto mt-24 max-w-xs sm:max-w-sm">
             <div className="space-y-5 rounded-xl border bg-card p-6 text-center shadow-xs">
@@ -447,7 +454,7 @@ function Login() {
                 <div className="space-y-1">
                     <h1 className="text-lg font-bold">管理员 Passkey 登录</h1>
                     <p className="text-xs leading-relaxed text-muted-foreground">
-                        已彻底关闭账号密码与 OAuth2 登录，仅支持 Passkey。
+                        已绑定 Passkey，账号密码登录已关闭。
                         <br />
                         老设备只需 Passkey 一键进入，新设备将自动触发 6 位 2FA 验证。
                     </p>

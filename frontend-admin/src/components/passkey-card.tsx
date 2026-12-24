@@ -1,5 +1,3 @@
-import "webauthn-polyfills"
-
 import {
     PasskeyCredentialView,
     PasskeyListResponse,
@@ -19,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { useMainStore } from "@/hooks/useMainStore"
+import { usePasswordLogin } from "@/hooks/usePasswordLogin"
 import { lookupPasskeyProvider } from "@/lib/aaguid-map"
 import {
     Check,
@@ -36,6 +35,7 @@ import {
 } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
+import "webauthn-polyfills"
 
 function formatDateTime(ts?: number): string {
     if (!ts) return "尚未使用"
@@ -49,6 +49,7 @@ function formatDateTime(ts?: number): string {
 export function PasskeySecurityCard() {
     const { profile } = useMainStore()
     const [loading, setLoading] = useState(true)
+    const { passwordLogin, refreshPolicy } = usePasswordLogin()
     const [passkeyData, setPasskeyData] = useState<PasskeyListResponse | null>(null)
     const [trustedDevices, setTrustedDevices] = useState<TrustedDeviceView[]>([])
     const [passkeySupported, setPasskeySupported] = useState(false)
@@ -75,8 +76,8 @@ export function PasskeySecurityCard() {
                     // Allow creation if platform authenticator OR conditionalGet OR general WebAuthn is available
                     const ok = Boolean(
                         caps?.passkeyPlatformAuthenticator ||
-                            caps?.conditionalGet ||
-                            caps?.hybridTransport,
+                        caps?.conditionalGet ||
+                        caps?.hybridTransport,
                     )
                     if (alive) setPasskeySupported(ok)
                     return
@@ -92,24 +93,28 @@ export function PasskeySecurityCard() {
         }
     }, [])
 
-    const refreshAll = useCallback(async (syncSignal = false) => {
-        try {
-            const [pkResp, devResp] = await Promise.all([listPasskeys(), listTrustedDevices()])
-            setPasskeyData(pkResp)
-            setTrustedDevices(devResp || [])
-            if (syncSignal && pkResp) {
-                await signalAllAcceptedCredentialsSafe(
-                    pkResp.rp_id,
-                    pkResp.user_id,
-                    (pkResp.credentials || []).map((c) => c.id),
-                )
+    const refreshAll = useCallback(
+        async (syncSignal = false) => {
+            try {
+                const [pkResp, devResp] = await Promise.all([listPasskeys(), listTrustedDevices()])
+                setPasskeyData(pkResp)
+                setTrustedDevices(devResp || [])
+                void refreshPolicy()
+                if (syncSignal && pkResp) {
+                    await signalAllAcceptedCredentialsSafe(
+                        pkResp.rp_id,
+                        pkResp.user_id,
+                        (pkResp.credentials || []).map((c) => c.id),
+                    )
+                }
+            } catch (err: any) {
+                toast.error("加载 Passkey 与受信任设备失败", { description: err?.message })
+            } finally {
+                setLoading(false)
             }
-        } catch (err: any) {
-            toast.error("加载 Passkey 与受信任设备失败", { description: err?.message })
-        } finally {
-            setLoading(false)
-        }
-    }, [])
+        },
+        [refreshPolicy],
+    )
 
     useEffect(() => {
         if (profile) {
@@ -125,7 +130,9 @@ export function PasskeySecurityCard() {
         if (registering) return
         const pkc = (window as any).PublicKeyCredential
         if (!pkc || typeof pkc.parseCreationOptionsFromJSON !== "function") {
-            toast.error("当前浏览器不支持 Passkey 注册，请使用 HTTPS 及新版 Chrome/Edge/Safari/Firefox")
+            toast.error(
+                "当前浏览器不支持 Passkey 注册，请使用 HTTPS 及新版 Chrome/Edge/Safari/Firefox",
+            )
             return
         }
 
@@ -258,7 +265,7 @@ export function PasskeySecurityCard() {
                             <span>Passkey 通行密钥 & 单管理员登录策略</span>
                         </CardTitle>
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                            🔒 仅限 Passkey 登录（密码与 OAuth2 已拔除）
+                            {passwordLogin ? "当前使用密码登录" : "🔒 仅限 Passkey 登录"}
                         </span>
                     </div>
                 </CardHeader>
@@ -268,7 +275,8 @@ export function PasskeySecurityCard() {
                         <div className="flex items-start gap-2 rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-amber-900 dark:text-amber-200">
                             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
                             <p>
-                                当前检测到紧急救砖环境变量 <code>NZ_EMERGENCY_ALLOW_PASSWORD=1</code>
+                                当前检测到紧急救砖环境变量{" "}
+                                <code>NZ_EMERGENCY_ALLOW_PASSWORD=1</code>
                                 ，密码登录已临时解锁。补绑好新 Passkey 后请记得从{" "}
                                 <code>docker-compose.yaml</code> 移除该变量并重启容器。
                             </p>
@@ -279,9 +287,14 @@ export function PasskeySecurityCard() {
                     <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3.5">
                         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
                         <p className="leading-relaxed text-muted-foreground">
-                            账号密码登录与 OAuth2 登录入口已彻底拔除，仅保留 Passkey。
-                            <strong>老设备（180 天内）掉登录只需 Passkey 一键进入，新设备需额外通过 6 位 2FA 二验</strong>。
-                            强烈建议绑定至少 2 把 Passkey 防丢失（万一全丢可通过服务器环境变量{" "}
+                            {passwordLogin
+                                ? "绑定第一把 Passkey 后，账号密码登录会自动关闭，以后只能用 Passkey 进入；删掉全部 Passkey 才会恢复。"
+                                : "账号密码登录已关闭，仅保留 Passkey。"}
+                            <strong>
+                                老设备（180 天内）掉登录只需 Passkey 一键进入，新设备需额外通过 6 位
+                                2FA 二验
+                            </strong>
+                            。 强烈建议绑定至少 2 把 Passkey 防丢失（万一全丢可通过服务器环境变量{" "}
                             <code>NZ_EMERGENCY_ALLOW_PASSWORD=1</code> 应急救砖）。
                         </p>
                     </div>
@@ -313,7 +326,8 @@ export function PasskeySecurityCard() {
                         </div>
                     ) : (
                         <div className="rounded-lg border border-dashed p-3 text-muted-foreground">
-                            当前浏览器环境不支持 Passkey 创建（需 HTTPS 安全上下文及支持 WebAuthn 的现代浏览器）。
+                            当前浏览器环境不支持 Passkey 创建（需 HTTPS 安全上下文及支持 WebAuthn
+                            的现代浏览器）。
                         </div>
                     )}
 
@@ -325,7 +339,8 @@ export function PasskeySecurityCard() {
                         </div>
                     ) : credentials.length === 0 ? (
                         <div className="rounded-xl border border-dashed bg-muted/15 p-5 text-center text-muted-foreground">
-                            暂未绑定任何 Passkey。点击上方「绑定新 Passkey」完成后，即可开启仅限 Passkey 登录。
+                            暂未绑定任何 Passkey。点击上方「绑定新
+                            Passkey」完成后，密码登录会自动关闭。
                         </div>
                     ) : (
                         <div className="space-y-2">
@@ -370,7 +385,9 @@ export function PasskeySecurityCard() {
                                                             variant="outline"
                                                             className="h-7 w-7"
                                                             disabled={isBusy}
-                                                            onClick={() => void handleRename(cred.id)}
+                                                            onClick={() =>
+                                                                void handleRename(cred.id)
+                                                            }
                                                             aria-label="保存名称"
                                                         >
                                                             <Check className="h-3.5 w-3.5" />
@@ -408,10 +425,12 @@ export function PasskeySecurityCard() {
                                                 )}
                                                 <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
                                                     <span>
-                                                        绑定时间：{formatDateTime(cred.registered_at)}
+                                                        绑定时间：
+                                                        {formatDateTime(cred.registered_at)}
                                                     </span>
                                                     <span>
-                                                        最近使用：{formatDateTime(cred.last_used_at)}
+                                                        最近使用：
+                                                        {formatDateTime(cred.last_used_at)}
                                                     </span>
                                                 </div>
                                             </div>
@@ -493,7 +512,8 @@ export function PasskeySecurityCard() {
                     <p className="text-muted-foreground">
                         通过 2FA 验证登录过的浏览器会自动获得 <strong>180 天</strong>
                         受信任凭证（每次登录自动顺延）。在该浏览器掉登录或重新打开面板时，只需验证{" "}
-                        <strong>Passkey</strong> 即可直接进入，无需重复输入 6 位验证码；任何未在下方列表中的新设备都必须先过 Passkey 再验 2FA。
+                        <strong>Passkey</strong> 即可直接进入，无需重复输入 6
+                        位验证码；任何未在下方列表中的新设备都必须先过 Passkey 再验 2FA。
                     </p>
 
                     {trustedDevices.length === 0 ? (

@@ -22,17 +22,23 @@ import {
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useMainStore } from "@/hooks/useMainStore"
+import { usePasswordLogin } from "@/hooks/usePasswordLogin"
 import { asOptionalField } from "@/lib/utils"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
+import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { z } from "zod"
 
 const profileFormSchema = z.object({
     original_password: z.string().max(72).optional(),
-    new_password: z.string().max(72).optional(),
+    new_password: z
+        .string()
+        .max(72)
+        .refine((value) => value === "" || value.length >= 8, "新密码至少 8 位")
+        .optional(),
     new_username: z.string().min(1).max(32),
     reject_password: asOptionalField(z.boolean()),
 })
@@ -55,11 +61,17 @@ export const ProfileCard = ({ className }: { className: string }) => {
     })
 
     const [open, setOpen] = useState(false)
+    const { passwordLogin } = usePasswordLogin()
+    const navigate = useNavigate()
 
     const onSubmit = async (values: any) => {
         try {
             const res = await updateProfile({
                 new_username: values.new_username,
+                ...(passwordLogin && {
+                    original_password: values.original_password,
+                    new_password: values.new_password || undefined,
+                }),
             })
             if (res && res.rp_id && res.user_id && res.username) {
                 await signalCurrentUserDetailsSafe(
@@ -76,11 +88,17 @@ export const ProfileCard = ({ className }: { className: string }) => {
             })
             return
         }
-        const updated = await getProfile()
-        setProfile(updated)
         setOpen(false)
-        form.reset()
-        toast.success("管理员昵称已更新")
+        form.reset({ ...form.getValues(), original_password: "", new_password: "" })
+        if (passwordLogin && values.new_password) {
+            // Changing the password revokes every session, this one included.
+            toast.success("密码已修改，请用新密码重新登录")
+            setProfile(undefined)
+            navigate("/dashboard/login", { replace: true })
+            return
+        }
+        setProfile(await getProfile())
+        toast.success("个人资料已更新")
     }
 
     return (
@@ -112,9 +130,52 @@ export const ProfileCard = ({ className }: { className: string }) => {
                                         </FormItem>
                                     )}
                                 />
-                                <p className="text-xs text-muted-foreground">
-                                    密码登录已永久关闭，此处仅用于修改管理员显示用户名（会自动同步到 Passkey 密码管理器）。
-                                </p>
+                                {passwordLogin ? (
+                                    <>
+                                        <FormField
+                                            control={form.control}
+                                            name="new_password"
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>{t("NewPassword")}</FormLabel>
+                                                    <FormControl>
+                                                        <Input
+                                                            type="password"
+                                                            autoComplete="new-password"
+                                                            placeholder="不改就留空"
+                                                            {...field}
+                                                        />
+                                                    </FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                        <FormField
+                                            control={form.control}
+                                            name="original_password"
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>{t("OriginalPassword")}</FormLabel>
+                                                    <FormControl>
+                                                        <Input
+                                                            type="password"
+                                                            autoComplete="current-password"
+                                                            required
+                                                            {...field}
+                                                        />
+                                                    </FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                    </>
+                                ) : (
+                                    <p className="text-xs text-muted-foreground">
+                                        已绑定
+                                        Passkey，密码登录已关闭，此处仅用于修改管理员用户名（会自动同步到
+                                        Passkey 密码管理器）。
+                                    </p>
+                                )}
 
                                 <DialogFooter className="justify-end">
                                     <DialogClose asChild>

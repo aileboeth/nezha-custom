@@ -1,6 +1,7 @@
 import { ProfileCard } from "@/components/profile"
 import { UserCard } from "@/components/user"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { MemoryRouter } from "react-router-dom"
 import { afterEach, expect, test, vi } from "vitest"
 
 vi.mock("react-i18next", () => ({
@@ -8,6 +9,9 @@ vi.mock("react-i18next", () => ({
     initReactI18next: { type: "3rdParty", init: () => undefined },
 }))
 vi.mock("sonner", () => ({ toast: vi.fn() }))
+vi.mock("@/hooks/usePasswordLogin", () => ({
+    usePasswordLogin: () => ({ passwordLogin: true, refreshPolicy: vi.fn() }),
+}))
 
 afterEach(() => {
     cleanup()
@@ -21,7 +25,7 @@ test("the new user dialog masks the password", () => {
 })
 
 test("the profile dialog masks the current and the new password", () => {
-    render(<ProfileCard className="" />)
+    render(<ProfileCard className="" />, { wrapper: MemoryRouter })
     fireEvent.click(screen.getByRole("button", { name: "UpdateProfile" }))
 
     expect(screen.getByLabelText("OriginalPassword").getAttribute("type")).toBe("password")

@@ -59,7 +59,7 @@ describe("Login Passkey + 2FA flows", () => {
 
         expect(await screen.findByText("管理员 Passkey 登录")).toBeTruthy()
         expect(screen.getByRole("button", { name: /使用 Passkey 登录/ })).toBeTruthy()
-        expect(screen.queryByPlaceholderText("admin")).toBeNull()
+        expect(document.querySelector("input[name=password]")).toBeNull()
         expect(screen.queryByText("OAuth2")).toBeNull()
     })
 
@@ -160,6 +160,36 @@ describe("Login Passkey + 2FA flows", () => {
         expect(screen.queryByLabelText("6 位动态验证码")).toBeNull()
     })
 
+    it("offers the password form on a fresh install that has no Passkey yet", async () => {
+        mocks.getAuthPolicy.mockResolvedValueOnce({
+            single_admin: true,
+            passkey_available: false,
+            passkey_only: false,
+            password_login_enabled: true,
+            oauth2_enabled: false,
+            emergency_password_override: false,
+            rp_id: "example.com",
+        })
+        mocks.login.mockResolvedValueOnce("ok")
+        render(
+            <MemoryRouter>
+                <Login />
+            </MemoryRouter>,
+        )
+
+        const button = await screen.findByRole("button", { name: "登录" })
+        expect(screen.queryByText(/应急救砖/)).toBeNull()
+        expect(screen.queryByRole("button", { name: /Passkey/ })).toBeNull()
+        fireEvent.change(document.querySelector("input[name=username]")!, {
+            target: { value: "cys" },
+        })
+        fireEvent.change(document.querySelector("input[name=password]")!, {
+            target: { value: "Secret123" },
+        })
+        fireEvent.click(button)
+        await waitFor(() => expect(mocks.login).toHaveBeenCalledWith("cys", "Secret123"))
+    })
+
     it("renders emergency password + 2FA form only when emergency_password_override is enabled", async () => {
         mocks.getAuthPolicy.mockResolvedValueOnce({
             single_admin: true,
@@ -179,7 +209,8 @@ describe("Login Passkey + 2FA flows", () => {
         )
 
         expect(await screen.findByText(/应急救砖模式已启用/)).toBeTruthy()
-        const [usernameInput, passwordInput] = await screen.findAllByPlaceholderText("admin")
+        const usernameInput = document.querySelector<HTMLInputElement>("input[name=username]")!
+        const passwordInput = document.querySelector<HTMLInputElement>("input[name=password]")!
         expect(usernameInput.getAttribute("autocomplete")).toBe("username")
 
         fireEvent.change(usernameInput, { target: { value: "admin" } })
