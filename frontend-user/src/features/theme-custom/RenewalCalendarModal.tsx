@@ -1,5 +1,6 @@
 import { Calendar, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
+import { CYCLE_MONTHS } from "@/features/subscriptions/items";
 import type { NezhaServer } from "@/types/nezha-api";
 import { CustomModalDialog } from "./CustomModalDialog";
 import { buildRenewalItems, type RenewalServerItem } from "./ExpiryAlertToasts";
@@ -39,14 +40,10 @@ function projectEvents(
 							? 4
 							: 2;
 			for (let i = 1; i <= loops; i += 1) {
-				const nextDate = new Date(srv.year, srv.month, srv.date);
-				if (srv.cycle === "month") nextDate.setMonth(nextDate.getMonth() + i);
-				else if (srv.cycle === "quarter")
-					nextDate.setMonth(nextDate.getMonth() + i * 3);
-				else if (srv.cycle === "half-year")
-					nextDate.setMonth(nextDate.getMonth() + i * 6);
-				else if (srv.cycle === "year")
-					nextDate.setFullYear(nextDate.getFullYear() + i);
+				// Clamp to the month length: the 31st falls on 28 Feb, not 3 Mar.
+				const month = srv.month + i * CYCLE_MONTHS[srv.cycle];
+				const lastDay = new Date(srv.year, month + 1, 0).getDate();
+				const nextDate = new Date(srv.year, month, Math.min(srv.date, lastDay));
 
 				const diff = Math.ceil((nextDate.getTime() - todayMs) / 86_400_000);
 				events.push({

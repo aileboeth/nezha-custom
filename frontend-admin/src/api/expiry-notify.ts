@@ -4,6 +4,8 @@ export type ExpiryTriggerMode = "node_window" | "daily_digest" | "node_exact"
 export type SMTPEncryptionMode = "ssl" | "starttls" | "none"
 
 export interface ExpiryServerPreview {
+    /** Set, with server_id 0, when the row is a subscription. */
+    subscription_id?: number
     server_id: number
     server_name: string
     vendor?: string

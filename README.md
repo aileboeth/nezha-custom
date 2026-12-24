@@ -40,6 +40,16 @@ nezha-custom/
 - **一键生成节点测评 / 分享卡片**：节点详情页内置「测评卡片」工作台，自动汇总硬件配置、残值、三网延迟、回程路由、流媒体解锁与 IP 体检，支持导出可编辑 Markdown 评测帖与 2× 高清 PNG 海报图。
 - **前台多维筛选 & 快捷搜索**：首页控制栏集成关键词搜索（名称/商家/地区/线路）、流媒体/AI 解锁快捷筛选（Netflix / Disney+ / ChatGPT / Claude / Gemini）、30 天内到期筛选，以及按到期日、剩余价值、月均价格排序。
 
+### 本 fork 新增：订阅与续费
+
+前台新增 `/subscriptions` 页面（仅登录后可见），管理不是服务器的周期付费：AI 服务、域名、会员等。
+
+- 与服务器账单放在同一条时间轴和列表里，按月付 / 季付 / 半年付 / 年付统计花费。
+- 同步进入续费日历、资产统计、临期弹窗，以及后台「到期提醒」的邮件和 Telegram。
+- 「自动续费」的订阅到期后自动进入下个周期（31 日会正确落在 28/30 日，不会漂移）；手动续费的点「已续费」。
+- 日期统一按面板时区计算，与浏览器所在时区无关。
+- 接口：`GET/POST /api/v1/subscription`、`PATCH/DELETE /api/v1/subscription/:id`、`POST /api/v1/subscription/:id/renew`，仅管理员。
+
 ## 1. 本地构建面板 Docker 镜像（需 Docker Desktop 或 WSL）
 
 根目录的 `Dockerfile` 会自动依次编译本地的 `frontend-user`、`frontend-admin` 和 `dashboard`，打包成一个最小体积的 Linux 镜像（`busybox:stable-musl`）。

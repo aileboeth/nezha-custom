@@ -52,15 +52,16 @@ type publicNoteEnvelope struct {
 }
 
 type ExpiryAlertEntry struct {
-	ServerID      uint64
-	ServerName    string
-	Vendor        string
-	RemainDays    int
-	ExpiryDateStr string
-	Amount        string
-	Cycle         string
-	AutoRenewal   bool
-	TriggerHit    bool
+	SubscriptionID uint64 // set when the entry is a subscription, not a server
+	ServerID       uint64
+	ServerName     string
+	Vendor         string
+	RemainDays     int
+	ExpiryDateStr  string
+	Amount         string
+	Cycle          string
+	AutoRenewal    bool
+	TriggerHit     bool
 }
 
 type ExpiryNotifyClass struct {
@@ -483,6 +484,53 @@ func CollectExpiryOverview(cfg model.ExpiryNotifyConfig, now time.Time) (preview
 		})
 	}
 
+	for _, sub := range subscriptionsForExpiry() {
+		days, ok := sub.RemainDays(now)
+		if !ok {
+			continue
+		}
+		tracked++
+		skippedReason := ""
+		if cfg.SkipAutoRenewal && sub.AutoRenewal {
+			skippedReason = "已配置跳过自动续费"
+		} else if days < 0 && !cfg.IncludeOverdue {
+			skippedReason = "已过期（未勾选包含已过期）"
+		}
+		inWindow := skippedReason == "" && days <= maxThreshold
+		_, exactHit := thresholdSet[days]
+		triggerHit := skippedReason == "" && (exactHit || days <= 0)
+		if inWindow {
+			windowEntries = append(windowEntries, ExpiryAlertEntry{
+				SubscriptionID: sub.ID,
+				ServerName:     sub.Name,
+				Vendor:         sub.Category,
+				RemainDays:     days,
+				ExpiryDateStr:  sub.NextDate,
+				Amount:         sub.AmountLabel(),
+				Cycle:          sub.CycleLabel(),
+				AutoRenewal:    sub.AutoRenewal,
+				TriggerHit:     triggerHit,
+			})
+			if days <= 3 {
+				urgentCount++
+			}
+		}
+		previews = append(previews, model.ExpiryServerPreview{
+			SubscriptionID: sub.ID,
+			ServerName:     sub.Name,
+			Vendor:         sub.Category,
+			HasBilling:     true,
+			RemainDays:     days,
+			ExpiryDateStr:  sub.NextDate,
+			Amount:         sub.AmountLabel(),
+			Cycle:          sub.CycleLabel(),
+			AutoRenewal:    sub.AutoRenewal,
+			InWindow:       inWindow,
+			TriggerHit:     triggerHit,
+			SkippedReason:  skippedReason,
+		})
+	}
+
 	sort.Slice(previews, func(i, j int) bool {
 		if previews[i].HasBilling != previews[j].HasBilling {
 			return previews[i].HasBilling
@@ -667,6 +715,13 @@ func buildAggregatedExpiryMessages(siteName string, cfg model.ExpiryNotifyConfig
 		return subject, plainText, htmlBody, tgHTML
 	}
 
+	noun, unit := "服务器", "台"
+	for _, e := range entries {
+		if e.SubscriptionID != 0 {
+			noun, unit = "服务器与订阅", "项"
+			break
+		}
+	}
 	urgentCount := 0
 	expiredCount := 0
 	for _, e := range entries {
@@ -681,11 +736,11 @@ func buildAggregatedExpiryMessages(siteName string, cfg model.ExpiryNotifyConfig
 	if isTest {
 		testTag = " [测试]"
 	}
-	subject = sanitizeMailHeader(fmt.Sprintf("%s%s 服务器即将到期聚合提醒（共 %d 台）", prefix, testTag, len(entries)))
+	subject = sanitizeMailHeader(fmt.Sprintf("%s%s %s即将到期聚合提醒（共 %d %s）", prefix, testTag, noun, len(entries), unit))
 
 	// 1. Plain-text version
 	var pb strings.Builder
-	pb.WriteString(fmt.Sprintf("%s%s 服务器到期聚合提醒（共 %d 台）\n", siteName, testTag, len(entries)))
+	pb.WriteString(fmt.Sprintf("%s%s %s到期聚合提醒（共 %d %s）\n", siteName, testTag, noun, len(entries), unit))
 	pb.WriteString(fmt.Sprintf("统计时间：%s | 预警节点：%s 天\n", now.Format("2006-01-02 15:04"), cfg.AlertDays))
 	if costSummary != "" {
 		pb.WriteString(fmt.Sprintf("本次预计续费汇总：%s\n", costSummary))
@@ -768,14 +823,14 @@ func buildAggregatedExpiryMessages(siteName string, cfg model.ExpiryNotifyConfig
 	}
 	urgentPill := ""
 	if urgentCount+expiredCount > 0 {
-		urgentPill = fmt.Sprintf(`<span style="display:inline-block;background:#fee2e2;color:#b91c1c;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;margin-right:8px;">🔥 紧急（≤3天/过期）：%d 台</span>`, urgentCount+expiredCount)
+		urgentPill = fmt.Sprintf(`<span style="display:inline-block;background:#fee2e2;color:#b91c1c;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;margin-right:8px;">🔥 紧急（≤3天/过期）：%d %s</span>`, urgentCount+expiredCount, unit)
 	}
 
 	htmlBody = fmt.Sprintf(`<!doctype html><html><body style="margin:0;padding:24px;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;color:#18181b;">
 <div style="max-width:760px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e4e4e7;overflow:hidden;">
   <div style="background:#0f172a;color:#ffffff;padding:20px 24px;">
-    <div style="font-size:18px;font-weight:700;">📅 %s%s · 服务器到期聚合提醒</div>
-    <div style="font-size:13px;color:#94a3b8;margin-top:4px;">本次汇总 <strong>%d</strong> 台临期服务器 · 统计时间 %s</div>
+    <div style="font-size:18px;font-weight:700;">📅 %s%s · %s到期聚合提醒</div>
+    <div style="font-size:13px;color:#94a3b8;margin-top:4px;">本次汇总 <strong>%d</strong> %s临期%s · 统计时间 %s</div>
   </div>
   <div style="padding:16px 24px 8px;">
     %s%s<span style="display:inline-block;background:#f1f5f9;color:#334155;padding:4px 10px;border-radius:999px;font-size:12px;">预警节点：%s 天</span>
@@ -784,8 +839,8 @@ func buildAggregatedExpiryMessages(siteName string, cfg model.ExpiryNotifyConfig
     <table style="width:100%%;border-collapse:collapse;font-size:14px;text-align:left;">
       <thead>
         <tr style="background:#f8fafc;color:#475569;font-size:12px;text-transform:uppercase;">
-          <th style="padding:10px 12px;border-bottom:2px solid #e2e8f0;">服务器名称</th>
-          <th style="padding:10px 12px;border-bottom:2px solid #e2e8f0;">商家</th>
+          <th style="padding:10px 12px;border-bottom:2px solid #e2e8f0;">名称</th>
+          <th style="padding:10px 12px;border-bottom:2px solid #e2e8f0;">商家 / 分类</th>
           <th style="padding:10px 12px;border-bottom:2px solid #e2e8f0;">到期日</th>
           <th style="padding:10px 12px;border-bottom:2px solid #e2e8f0;">剩余天数</th>
           <th style="padding:10px 12px;border-bottom:2px solid #e2e8f0;">续费金额</th>
@@ -794,15 +849,15 @@ func buildAggregatedExpiryMessages(siteName string, cfg model.ExpiryNotifyConfig
       </thead>
       <tbody>%s</tbody>
     </table>
-    <p style="margin:16px 0 0;font-size:12px;color:#64748b;">本邮件由哪吒探针「到期提醒中心」自动聚合发送。多台临期服务器已合并至同一封邮件，如需调整提前天数或发送时间请前往后台「📅 到期提醒」。</p>
+    <p style="margin:16px 0 0;font-size:12px;color:#64748b;">本邮件由哪吒探针「到期提醒中心」自动聚合发送。所有临期项目已合并至同一封邮件，如需调整提前天数或发送时间请前往后台「📅 到期提醒」。</p>
   </div>
 </div></body></html>`,
-		html.EscapeString(siteName), html.EscapeString(testTag), len(entries), html.EscapeString(now.Format("2006-01-02 15:04")),
+		html.EscapeString(siteName), html.EscapeString(testTag), noun, len(entries), unit, noun, html.EscapeString(now.Format("2006-01-02 15:04")),
 		urgentPill, costPill, html.EscapeString(cfg.AlertDays), rowsHTML.String())
 
 	// 3. Telegram HTML aggregated card
 	var tb strings.Builder
-	tb.WriteString(fmt.Sprintf("📅 <b>%s%s · 服务器到期聚合提醒（共 %d 台）</b>\n", html.EscapeString(siteName), html.EscapeString(testTag), len(entries)))
+	tb.WriteString(fmt.Sprintf("📅 <b>%s%s · %s到期聚合提醒（共 %d %s）</b>\n", html.EscapeString(siteName), html.EscapeString(testTag), noun, len(entries), unit))
 	if costSummary != "" {
 		tb.WriteString(fmt.Sprintf("💰 预计续费汇总：<b>%s</b>\n", html.EscapeString(costSummary)))
 	}
@@ -1170,7 +1225,7 @@ func (en *ExpiryNotifyClass) TestEmailChannel(ctx context.Context, form *model.E
 		en.recordLog("test_email", len(windowEntries), []string{"email"}, "error", "测试邮件发送失败", err.Error())
 		return len(windowEntries), "", err
 	}
-	msg := fmt.Sprintf("测试邮件已发送至 %s（聚合了 %d 台临期服务器）", strings.Join(parseEmailRecipients(cfg.EmailTo), ", "), len(windowEntries))
+	msg := fmt.Sprintf("测试邮件已发送至 %s（聚合了 %d 项临期内容）", strings.Join(parseEmailRecipients(cfg.EmailTo), ", "), len(windowEntries))
 	en.recordLog("test_email", len(windowEntries), []string{"email"}, "ok", msg, plain)
 	return len(windowEntries), msg, nil
 }
@@ -1196,7 +1251,7 @@ func (en *ExpiryNotifyClass) TestTelegramChannel(ctx context.Context, form *mode
 		en.recordLog("test_telegram", len(windowEntries), []string{"telegram"}, "error", "测试 Telegram 推送失败", err.Error())
 		return len(windowEntries), "", err
 	}
-	msg := fmt.Sprintf("测试 Telegram 提醒已发送（聚合了 %d 台临期服务器）", len(windowEntries))
+	msg := fmt.Sprintf("测试 Telegram 提醒已发送（聚合了 %d 项临期内容）", len(windowEntries))
 	en.recordLog("test_telegram", len(windowEntries), []string{"telegram"}, "ok", msg, plain)
 	return len(windowEntries), msg, nil
 }
@@ -1265,12 +1320,12 @@ func (en *ExpiryNotifyClass) DispatchAggregatedReminder(ctx context.Context, sou
 	var summary string
 	if len(errMsgs) > 0 && len(okChannels) == 0 {
 		status = "error"
-		summary = fmt.Sprintf("推送失败（%d 台临期）：%s", len(entries), strings.Join(errMsgs, "；"))
+		summary = fmt.Sprintf("推送失败（%d 项临期）：%s", len(entries), strings.Join(errMsgs, "；"))
 	} else if len(errMsgs) > 0 {
 		status = "partial"
-		summary = fmt.Sprintf("部分通道成功（成功：%s；失败：%s；共 %d 台）", strings.Join(okChannels, "+"), strings.Join(errMsgs, "；"), len(entries))
+		summary = fmt.Sprintf("部分通道成功（成功：%s；失败：%s；共 %d 项）", strings.Join(okChannels, "+"), strings.Join(errMsgs, "；"), len(entries))
 	} else {
-		summary = fmt.Sprintf("已通过 %s 聚合提醒 %d 台临期服务器", strings.Join(okChannels, " + "), len(entries))
+		summary = fmt.Sprintf("已通过 %s 聚合提醒 %d 项临期内容", strings.Join(okChannels, " + "), len(entries))
 	}
 
 	en.saveLastSent(status, summary, len(entries), scheduledDate)

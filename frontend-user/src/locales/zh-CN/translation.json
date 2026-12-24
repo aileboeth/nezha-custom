@@ -207,6 +207,7 @@
 		"expandMore": "展开更多",
 		"today": "今天"
 	},
+	"subscriptions": { "navLabel": "订阅" },
 	"latencyMatrix": {
 		"navLabel": "延迟对比",
 		"title": "全节点延迟与稳定性总览",

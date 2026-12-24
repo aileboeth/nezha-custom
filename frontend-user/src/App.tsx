@@ -42,6 +42,7 @@ import Server from "./pages/Server";
 
 const loadNotFound = () => import("./pages/NotFound");
 const loadLatencyMatrix = () => import("./pages/LatencyMatrix");
+const loadSubscriptions = () => import("./pages/Subscriptions");
 function ServerDetail({
 	configurationLoading,
 	resetKey,
@@ -236,6 +237,18 @@ const MainApp: React.FC = () => {
 											componentProps={{}}
 											fallback={<ServerDetailPageLoading />}
 											title={t("latencyMatrix.title", "全节点延迟与稳定性总览")}
+											resetKey={pathname}
+										/>
+									}
+								/>
+								<Route
+									path="/subscriptions"
+									element={
+										<RetryableLazy
+											load={loadSubscriptions}
+											componentProps={{}}
+											fallback={<ServerDetailPageLoading />}
+											title={t("subscriptions.navLabel", "订阅")}
 											resetKey={pathname}
 										/>
 									}

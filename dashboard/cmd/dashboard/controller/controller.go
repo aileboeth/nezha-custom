@@ -284,6 +284,13 @@ func routers(r *gin.Engine, frontendDist fs.FS) {
 	backupGroup.POST("/restore", adminHandler(restoreBackupArchive))
 	backupGroup.POST("/migrate-agents", adminHandler(batchMigrateAgents))
 
+	subscriptionGroup := auth.Group("/subscription", patForbidden, restScopeMiddleware(model.ScopeAdminAll))
+	subscriptionGroup.GET("", adminHandler(listSubscription))
+	subscriptionGroup.POST("", adminHandler(createSubscription))
+	subscriptionGroup.PATCH("/:id", adminHandler(updateSubscription))
+	subscriptionGroup.POST("/:id/renew", adminHandler(renewSubscription))
+	subscriptionGroup.DELETE("/:id", adminHandler(deleteSubscription))
+
 	expiryGroup := auth.Group("/expiry-notify", patForbidden, restScopeMiddleware(model.ScopeAdminAll))
 	expiryGroup.GET("/config", adminHandler(getExpiryNotifyConfig))
 	expiryGroup.PUT("/config", adminHandler(updateExpiryNotifyConfig))
@@ -582,6 +589,7 @@ func fallbackToFrontend(frontendDist fs.FS) func(*gin.Context) {
 		// official user frontend
 		regexp.MustCompile(`^/$`),
 		regexp.MustCompile(`^/latency$`),
+		regexp.MustCompile(`^/subscriptions$`),
 		regexp.MustCompile(`^/server/\d*$`),
 		// backend frontend
 		regexp.MustCompile(`^/dashboard/$`),

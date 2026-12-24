@@ -74,18 +74,20 @@ type ExpiryNotifyLog struct {
 
 // ExpiryServerPreview represents one server's computed expiration status for the admin preview board.
 type ExpiryServerPreview struct {
-	ServerID      uint64 `json:"server_id"`
-	ServerName    string `json:"server_name"`
-	Vendor        string `json:"vendor,omitempty"`
-	HasBilling    bool   `json:"has_billing"`
-	RemainDays    int    `json:"remain_days"`
-	ExpiryDateStr string `json:"expiry_date_str,omitempty"`
-	Amount        string `json:"amount,omitempty"`
-	Cycle         string `json:"cycle,omitempty"`
-	AutoRenewal   bool   `json:"auto_renewal"`
-	InWindow      bool   `json:"in_window"`
-	TriggerHit    bool   `json:"trigger_hit"`
-	SkippedReason string `json:"skipped_reason,omitempty"`
+	// SubscriptionID is set (and ServerID is 0) when the row is a subscription, not a server.
+	SubscriptionID uint64 `json:"subscription_id,omitempty"`
+	ServerID       uint64 `json:"server_id"`
+	ServerName     string `json:"server_name"`
+	Vendor         string `json:"vendor,omitempty"`
+	HasBilling     bool   `json:"has_billing"`
+	RemainDays     int    `json:"remain_days"`
+	ExpiryDateStr  string `json:"expiry_date_str,omitempty"`
+	Amount         string `json:"amount,omitempty"`
+	Cycle          string `json:"cycle,omitempty"`
+	AutoRenewal    bool   `json:"auto_renewal"`
+	InWindow       bool   `json:"in_window"`
+	TriggerHit     bool   `json:"trigger_hit"`
+	SkippedReason  string `json:"skipped_reason,omitempty"`
 }
 
 // ExpiryNotifyConfigView is the admin-facing DTO with masked secrets, live previews, and send logs.

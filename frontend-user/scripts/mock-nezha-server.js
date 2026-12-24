@@ -1,6 +1,10 @@
 import http from "node:http";
 import { URL } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
+import {
+	createBillingNote,
+	handleSubscriptions,
+} from "./mock-subscriptions.js";
 
 const port = Number(process.env.MOCK_NEZHA_PORT || 8008);
 const serverCount = Number(process.env.MOCK_NEZHA_COUNT || 6);
@@ -53,7 +57,7 @@ function createServer(index) {
 	return {
 		id,
 		name: `mock-server-${String(id).padStart(4, "0")}`,
-		public_note: id % 19 === 0 ? "[[Plan]] bandwidth=1Gbps" : "",
+		public_note: createBillingNote(id),
 		last_active: isOffline
 			? new Date(
 					startedAt - (id === 4 ? 31 * dayMs : 10 * minuteMs),
@@ -515,6 +519,11 @@ const httpServer = http.createServer((request, response) => {
 			success: true,
 			data: createOnlineHistory(server, days),
 		});
+		return;
+	}
+
+	if (requestUrl.pathname.startsWith("/api/v1/subscription")) {
+		handleSubscriptions(request, response, requestUrl.pathname, isGuest);
 		return;
 	}
 

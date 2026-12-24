@@ -123,6 +123,7 @@ func InitDBFromPath(path string) error {
 		model.AIOpsSSHKeySnapshot{},
 		model.BackupConfig{},
 		model.ExpiryNotifyConfig{}, model.ExpiryNotifyLog{},
+		model.Subscription{},
 		model.AgentRelayNode{}, model.AgentRelayRoute{},
 		model.PasskeyCredential{}, model.TrustedDevice{},
 		model.MCPOAuthClient{}, model.MCPOAuthCode{}, model.MCPOAuthGrant{}, model.ServerSnapshot{})

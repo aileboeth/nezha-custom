@@ -139,6 +139,7 @@ func initSystem(bus chan<- *model.Service) error {
 	// AI 运维哨兵（本地 0 Token 盯盘 -> 低级模型初筛 -> 高级模型深查）& 每日定时备份 & 自动续费备注滚存 & 服务器到期聚合提醒调度
 	if _, err := singleton.CronShared.AddFunc("@every 1m", func() {
 		singleton.RefreshAutoRenewalPublicNotes(time.Now())
+		singleton.RefreshAutoRenewalSubscriptions(time.Now())
 		if singleton.AIOpsShared != nil {
 			singleton.AIOpsShared.RunSentinelTick()
 		}

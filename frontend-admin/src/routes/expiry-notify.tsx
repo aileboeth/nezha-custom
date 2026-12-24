@@ -381,7 +381,7 @@ export default function ExpiryNotifyPage() {
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight">到期提醒</h1>
                     <p className="mt-1 text-xs text-muted-foreground">
-                        自动读取各服务器公开备注中的到期日与账单周期，按设定窗口将多台临期服务器聚合成同一封邮件与同一条
+                        自动读取服务器公开备注中的账单和前台「订阅」页的内容，按设定窗口将临期项目聚合成同一封邮件与同一条
                         Telegram 消息推送。
                     </p>
                 </div>
@@ -444,15 +444,15 @@ export default function ExpiryNotifyPage() {
                         <div>
                             <p className="text-xs text-muted-foreground">当前窗口内临期</p>
                             <p className="mt-1 text-lg font-bold">
-                                {view.window_count} 台
+                                {view.window_count} 项
                                 {view.urgent_count > 0 && (
                                     <span className="ml-2 rounded-full bg-red-500/15 px-2 py-0.5 text-xs font-semibold text-red-700 dark:text-red-300">
-                                        {view.urgent_count} 台紧急
+                                        {view.urgent_count} 项紧急
                                     </span>
                                 )}
                             </p>
                             <p className="mt-0.5 text-xs text-muted-foreground">
-                                已纳管 {view.tracked_count} 台 · 未填到期 {view.untracked_count} 台
+                                已纳管 {view.tracked_count} 项 · 未填到期 {view.untracked_count} 台
                             </p>
                         </div>
                         <AlertTriangle
@@ -1244,7 +1244,7 @@ export default function ExpiryNotifyPage() {
                     >
                         <table className="expiry-table">
                             <caption id="expiry-table-caption">
-                                共展示 {filteredServers.length} 台服务器（按剩余天数从近到远排序；高亮「本次聚合」的机器会在触发时打包进同一封邮件/TG）
+                                共展示 {filteredServers.length} 项（按剩余天数从近到远排序；高亮「本次聚合」的项目会在触发时打包进同一封邮件/TG）
                             </caption>
                             <thead>
                                 <tr>
@@ -1265,15 +1265,21 @@ export default function ExpiryNotifyPage() {
                                     </tr>
                                 ) : (
                                     filteredServers.map((s) => (
-                                        <tr key={s.server_id}>
+                                        <tr key={s.subscription_id ? `sub-${s.subscription_id}` : s.server_id}>
                                             <th scope="row">
                                                 <div className="flex items-center gap-2">
                                                     <span>{s.server_name}</span>
                                                     <span
                                                         className="font-mono text-xs font-normal tabular-nums text-muted-foreground"
-                                                        title={formatServerIdHint(s.server_id)}
+                                                        title={
+                                                            s.subscription_id
+                                                                ? "在前台的订阅页管理"
+                                                                : formatServerIdHint(s.server_id)
+                                                        }
                                                     >
-                                                        #{getServerSeq(serverSeqMap, s.server_id)}
+                                                        {s.subscription_id
+                                                            ? "订阅"
+                                                            : `#${getServerSeq(serverSeqMap, s.server_id)}`}
                                                     </span>
                                                 </div>
                                             </th>

@@ -154,7 +154,7 @@ export function FinanceWidget({
 				monthlyCNY: mPrev.monthlyCNY + monthlyCost,
 			});
 
-			const regKey = b.countryCode || "UN";
+			const regKey = srv.id < 0 ? "订阅" : b.countryCode || "UN";
 			const rPrev = regionAgg.get(regKey) ?? { count: 0, monthlyCNY: 0 };
 			regionAgg.set(regKey, {
 				count: rPrev.count + 1,
@@ -312,14 +312,14 @@ export function FinanceWidget({
 					<>
 						<div className="space-y-2 text-[13px]">
 							<div className="flex justify-between">
-								<span className="text-muted-foreground">服务器数量</span>
+								<span className="text-muted-foreground">项目数量</span>
 								<span className="font-bold text-primary">
-									{summary.totalCount} 台
+									{summary.totalCount} 项
 								</span>
 							</div>
 							<div
 								className="flex justify-between"
-								title="所有服务器均摊到每月的理论成本"
+								title="所有服务器和订阅均摊到每月的理论成本"
 							>
 								<span className="text-muted-foreground">每月均摊成本</span>
 								<span className="font-bold text-primary">
@@ -328,7 +328,7 @@ export function FinanceWidget({
 							</div>
 							<div
 								className="flex justify-between"
-								title="仅计算按月付款的服务器真实支出"
+								title="仅计算按月付款的真实支出"
 							>
 								<span className="text-muted-foreground">月付固定支出</span>
 								<span className="font-bold text-primary">
@@ -372,7 +372,7 @@ export function FinanceWidget({
 							) : (
 								<div className="py-3 text-center text-muted-foreground">
 									{summary.totalCount > 0
-										? "没有找到标有价格的服务器"
+										? "没有找到标有价格的服务器或订阅"
 										: "等待服务器数据加载..."}
 								</div>
 							)}
@@ -409,7 +409,7 @@ export function FinanceWidget({
 										key={bk.key}
 										type="button"
 										onClick={() => setSelectedMonthKey(bk.key)}
-										title={`${bk.key}：${fmt(bk.totalCNY)} (${bk.items.length}台)`}
+										title={`${bk.key}：${fmt(bk.totalCNY)} (${bk.items.length}项)`}
 										className="group flex h-full flex-col items-center justify-end gap-1"
 									>
 										<div
@@ -488,7 +488,7 @@ export function FinanceWidget({
 												<span className="truncate font-medium">
 													{row.name}{" "}
 													<span className="text-[10px] text-muted-foreground">
-														({row.count}台)
+														({row.count}项)
 													</span>
 												</span>
 												<span className="shrink-0 font-mono text-[11px] font-semibold text-primary">
@@ -520,7 +520,7 @@ export function FinanceWidget({
 											<span className="font-medium">
 												{row.name}{" "}
 												<span className="text-[10px] text-muted-foreground">
-													({row.count}台)
+													({row.count}项)
 												</span>
 											</span>
 											<span className="font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Activity, ImageMinus } from "lucide-react";
+import { Activity, CalendarClock, ImageMinus } from "lucide-react";
 import { DateTime } from "luxon";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -165,6 +165,7 @@ function Header({
 				<section className="flex items-center gap-2 header-handles">
 					<div className="hidden sm:flex items-center gap-2">
 						<LatencyLink />
+						<SubscriptionsLink />
 						<Links />
 						<DashboardLink />
 					</div>
@@ -219,6 +220,7 @@ function Header({
 				<div className="flex items-center gap-3">
 					<DashboardLink />
 					<LatencyLink />
+					<SubscriptionsLink />
 				</div>
 				<Links />
 			</div>
@@ -313,13 +315,34 @@ function LatencyLink() {
 			aria-current={isActive ? "page" : undefined}
 			className={cn(
 				"flex items-center text-nowrap gap-1 text-sm font-medium transition-opacity",
-				isActive
-					? "opacity-100 text-primary"
-					: "opacity-60 hover:opacity-100",
+				isActive ? "opacity-100 text-primary" : "opacity-60 hover:opacity-100",
 			)}
 		>
 			<Activity className="h-3.5 w-3.5" aria-hidden="true" />
 			<span>{t("latencyMatrix.navLabel", "延迟对比")}</span>
+		</Link>
+	);
+}
+
+/** Private page: the entry only appears once a session is confirmed. */
+function SubscriptionsLink() {
+	const { t } = useTranslation();
+	const { pathname } = useLocation();
+	const { isAuthenticated } = useLoginUser();
+	const isActive = pathname === "/subscriptions";
+	if (!isAuthenticated) return null;
+
+	return (
+		<Link
+			to="/subscriptions"
+			aria-current={isActive ? "page" : undefined}
+			className={cn(
+				"flex items-center text-nowrap gap-1 text-sm font-medium transition-opacity",
+				isActive ? "opacity-100 text-primary" : "opacity-60 hover:opacity-100",
+			)}
+		>
+			<CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+			<span>{t("subscriptions.navLabel", "订阅")}</span>
 		</Link>
 	);
 }

@@ -213,6 +213,7 @@
 		"expandMore": "Expand more",
 		"today": "Today"
 	},
+	"subscriptions": { "navLabel": "Subscriptions" },
 	"latencyMatrix": {
 		"navLabel": "Latency",
 		"title": "All-Server Latency & Stability",

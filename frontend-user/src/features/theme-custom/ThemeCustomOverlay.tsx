@@ -1,6 +1,9 @@
 import { BarChart3, Calculator, Calendar, Globe2, Wallet } from "lucide-react";
 import { lazy, memo, Suspense, useCallback, useMemo, useState } from "react";
+import { useSubscriptions } from "@/features/subscriptions/api";
+import { subscriptionsAsServers } from "@/features/subscriptions/items";
 import { useWebSocketContext } from "@/hooks/use-websocket-context";
+import type { NezhaServer } from "@/types/nezha-api";
 import { ExpiryAlertToasts } from "./ExpiryAlertToasts";
 import { useThemeConfig } from "./theme-config";
 import { WelcomeBubble } from "./WelcomeBubble";
@@ -31,6 +34,16 @@ type ActiveTool = null | "finance" | "trade" | "earth" | "traffic" | "calendar";
 
 const MemoWelcomeBubble = memo(WelcomeBubble);
 
+/** Servers plus subscriptions, for the tools that deal with money and due dates. */
+function useBillingServers(servers: NezhaServer[]) {
+	const { data } = useSubscriptions();
+	const extra = useMemo(
+		() => subscriptionsAsServers(data?.subscriptions ?? []),
+		[data],
+	);
+	return useMemo(() => [...servers, ...extra], [servers, extra]);
+}
+
 /**
  * Isolated WebSocket subscriber for expiry alerts.
  * Unsubscribes completely once dismissed or auto-hidden so live WS ticks do 0 work.
@@ -47,8 +60,8 @@ function ExpiryAlertRunner() {
 
 function ExpiryAlertSubscriber({ onDone }: { onDone: () => void }) {
 	const { lastData } = useWebSocketContext();
-	const servers = lastData?.servers ?? [];
-	return <ExpiryAlertToasts servers={servers} onAllDismissed={onDone} />;
+	const billing = useBillingServers(lastData?.servers ?? []);
+	return <ExpiryAlertToasts servers={billing} onAllDismissed={onDone} />;
 }
 
 /**
@@ -64,11 +77,12 @@ function ActiveToolRenderer({
 }) {
 	const { lastData } = useWebSocketContext();
 	const servers = lastData?.servers ?? [];
+	const billing = useBillingServers(servers);
 
 	return (
 		<Suspense fallback={null}>
 			{activeTool === "finance" && (
-				<LazyFinanceWidget open onClose={onClose} servers={servers} />
+				<LazyFinanceWidget open onClose={onClose} servers={billing} />
 			)}
 			{activeTool === "trade" && (
 				<LazyTradeCalculatorModal open onClose={onClose} servers={servers} />
@@ -80,7 +94,7 @@ function ActiveToolRenderer({
 				<LazyTrafficAnalyticsPanel open onClose={onClose} servers={servers} />
 			)}
 			{activeTool === "calendar" && (
-				<LazyRenewalCalendarModal open onClose={onClose} servers={servers} />
+				<LazyRenewalCalendarModal open onClose={onClose} servers={billing} />
 			)}
 		</Suspense>
 	);
