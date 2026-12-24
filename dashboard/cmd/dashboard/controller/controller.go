@@ -289,6 +289,7 @@ func routers(r *gin.Engine, frontendDist fs.FS) {
 	subscriptionGroup.POST("", adminHandler(createSubscription))
 	subscriptionGroup.PATCH("/:id", adminHandler(updateSubscription))
 	subscriptionGroup.POST("/:id/renew", adminHandler(renewSubscription))
+	subscriptionGroup.POST("/server/:id/renew", adminHandler(renewServerBilling))
 	subscriptionGroup.DELETE("/:id", adminHandler(deleteSubscription))
 
 	expiryGroup := auth.Group("/expiry-notify", patForbidden, restScopeMiddleware(model.ScopeAdminAll))

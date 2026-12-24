@@ -1,7 +1,11 @@
 package singleton
 
 import (
+	"bytes"
+	"encoding/json"
+	"errors"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/nezhahq/nezha/model"
@@ -80,4 +84,78 @@ func subscriptionsForExpiry() []model.Subscription {
 		log.Printf("NEZHA>> Subscription reminder query failed: %v", err)
 	}
 	return list
+}
+
+// RenewServerBilling records that a server was paid for: its billing period moves on by one cycle.
+func RenewServerBilling(id uint64, now time.Time) error {
+	if ServerShared == nil {
+		return errServerBillingMissing
+	}
+	server, ok := ServerShared.Get(id)
+	if !ok || server == nil {
+		return errServerBillingMissing
+	}
+	next, ok := renewPublicNote(server.PublicNote, now.In(currentLocation()))
+	if !ok {
+		return errServerBillingMissing
+	}
+	res := DB.Model(&model.Server{}).Where("id = ? AND public_note = ?", id, server.PublicNote).Update("public_note", next)
+	if res.Error != nil {
+		log.Printf("NEZHA>> Server #%d renewal failed: %v", id, res.Error)
+		return errors.New("保存失败，请重试")
+	}
+	if res.RowsAffected == 0 || !ServerShared.UpdatePublicNote(id, server.PublicNote, next) {
+		return errors.New("服务器信息刚被修改过，请刷新后重试")
+	}
+	InvalidateAutoCycleTrafficCache()
+	return nil
+}
+
+var errServerBillingMissing = errors.New("这台服务器没有可续费的账单信息")
+
+// renewPublicNote advances endDate by at least one cycle, then until it is today or later, and sets
+// startDate to the cycle before it. Everything else in the note is kept.
+func renewPublicNote(note string, now time.Time) (string, bool) {
+	var root map[string]any
+	if json.Unmarshal([]byte(strings.TrimSpace(note)), &root) != nil {
+		return note, false
+	}
+	billing, _ := root["billingDataMod"].(map[string]any)
+	text := func(key string) string { s, _ := billing[key].(string); return s }
+	kind, count, ok := parseBillingCycleUnit(text("cycle"))
+	end, style, parsed := parseBillingDateWithStyle(text("endDate"), now.Location())
+	if !ok || !parsed {
+		return note, false
+	}
+	zone, base := end.Location(), end.In(now.Location())
+
+	// 31 Jan, 28 Feb, 31 Mar: a date clamped to the month end takes its day from the period start.
+	anchor := base.Day()
+	if start, _, ok := parseBillingDateWithStyle(text("startDate"), now.Location()); ok &&
+		anchor == daysInMonth(base.Year(), base.Month()) {
+		anchor = max(anchor, start.In(now.Location()).Day())
+	}
+	step := func(k int) time.Time {
+		if kind != "month" {
+			return base.AddDate(0, 0, k*count)
+		}
+		return makeClampedMonthDate(base.Year(), base.Month()+time.Month(k*count), anchor, base.Hour(), base.Minute(), base.Second(), base.Location())
+	}
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	for k := 1; k <= 40000; k++ {
+		next := step(k)
+		if next.Before(today) {
+			continue
+		}
+		billing["startDate"] = formatBillingDateWithStyle(step(k-1), style, zone, now.Location())
+		billing["endDate"] = formatBillingDateWithStyle(next, style, zone, now.Location())
+		var buf bytes.Buffer
+		enc := json.NewEncoder(&buf)
+		enc.SetEscapeHTML(false)
+		if enc.Encode(root) != nil {
+			return note, false
+		}
+		return strings.TrimSpace(buf.String()), true
+	}
+	return note, false
 }

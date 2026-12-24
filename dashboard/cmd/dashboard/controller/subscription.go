@@ -56,6 +56,15 @@ func renewSubscription(c *gin.Context) (model.Subscription, error) {
 	})
 }
 
+// POST /api/v1/subscription/server/:id/renew (admin required): the same for the billing data of a server
+func renewServerBilling(c *gin.Context) (any, error) {
+	id, err := subscriptionID(c)
+	if err != nil {
+		return nil, err
+	}
+	return nil, singleton.RenewServerBilling(id, time.Now())
+}
+
 // DELETE /api/v1/subscription/:id (admin required)
 func deleteSubscription(c *gin.Context) (any, error) {
 	id, err := subscriptionID(c)

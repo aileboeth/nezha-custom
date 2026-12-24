@@ -105,3 +105,57 @@ func TestExpiryOverviewIncludesSubscriptions(t *testing.T) {
 		t.Errorf("skip auto-renewal ignored: %+v", window)
 	}
 }
+
+func TestRenewPublicNote(t *testing.T) {
+	loc := time.FixedZone("Asia/Shanghai", 8*3600)
+	now := time.Date(2026, 12, 24, 22, 0, 0, 0, loc)
+	note := func(start, end, cycle string) string {
+		return `{"billingDataMod":{"amount":"¥30","autoRenewal":"0","cycle":"` + cycle + `","endDate":"` + end + `","startDate":"` + start + `"},"planDataMod":{"extra":"<a>&b"}}`
+	}
+	cases := []struct{ start, end, cycle, wantStart, wantEnd string }{
+		{"2026-11-30T18:58:00+08:00", "2026-12-30T18:58:00+08:00", "Month", "2026-12-30T18:58:00+08:00", "2027-01-30T18:58:00+08:00"},
+		{"2026-10-20T16:22:00+08:00", "2027-01-20T16:22:00+08:00", "季", "2027-01-20T16:22:00+08:00", "2027-04-20T16:22:00+08:00"},
+		// the 31st survives February
+		{"2027-01-31", "2027-02-28", "月", "2027-02-28", "2027-03-31"},
+		// several months behind
+		{"2026-08-05", "2026-09-05", "Month", "2026-12-05", "2027-01-05"},
+		// written by the admin form: the 15th in Shanghai
+		{"2025-12-14T16:00:00.000Z", "2026-12-14T16:00:00.000Z", "Year", "2026-12-14T16:00:00.000Z", "2027-12-14T16:00:00.000Z"},
+	}
+	for _, c := range cases {
+		got, ok := renewPublicNote(note(c.start, c.end, c.cycle), now)
+		if want := note(c.wantStart, c.wantEnd, c.cycle); !ok || got != want {
+			t.Errorf("%s %s:\n got %s\nwant %s", c.end, c.cycle, got, want)
+		}
+	}
+	for _, bad := range []string{"", "text", "{}", note("", "", "Month"), note("", "2026-12-30", "-"), note("", "0000-00-00T23:59:59+08:00", "Year")} {
+		if got, ok := renewPublicNote(bad, now); ok || got != bad {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}
+
+func TestRenewServerBilling(t *testing.T) {
+	setupSubscriptionTest(t)
+	if err := DB.AutoMigrate(&model.Server{}); err != nil {
+		t.Fatal(err)
+	}
+	server := &model.Server{Common: model.Common{ID: 7}, Name: "82", PublicNote: `{"billingDataMod":{"cycle":"Month","endDate":"2026-12-30","startDate":"2026-11-30"}}`}
+	if err := DB.Create(server).Error; err != nil {
+		t.Fatal(err)
+	}
+	ServerShared.list[7] = server
+	now := time.Date(2026, 12, 24, 9, 0, 0, 0, time.UTC)
+	if err := RenewServerBilling(7, now); err != nil {
+		t.Fatal(err)
+	}
+	var stored model.Server
+	DB.First(&stored, 7)
+	live, _ := ServerShared.Get(7)
+	if !strings.Contains(stored.PublicNote, `"endDate":"2027-01-30"`) || live.PublicNote != stored.PublicNote {
+		t.Fatalf("stored %s\nlive %s", stored.PublicNote, live.PublicNote)
+	}
+	if RenewServerBilling(99, now) == nil {
+		t.Error("unknown server accepted")
+	}
+}

@@ -47,6 +47,8 @@ import { safeLocalStorage } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
 const HORIZON = 30;
+/** The paid button appears a week before the due day, together with the first reminder mail. */
+const RENEW_WINDOW = 8;
 const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
 const SCOPES = [
 	{ key: "all", label: "全部" },
@@ -225,7 +227,7 @@ function Row({
 	const canRenew =
 		onRenew &&
 		!item.paused &&
-		(item.autoRenewal ? item.remainDays < 0 : item.remainDays <= HORIZON);
+		item.remainDays < (item.autoRenewal ? 0 : RENEW_WINDOW);
 	const name = (
 		<>
 			<span className="truncate font-medium">{item.name}</span>
@@ -596,17 +598,17 @@ export default function Subscriptions() {
 														: undefined
 												}
 												renewing={
-													renew.isPending && renew.variables === item.id
+													renew.isPending &&
+													renew.variables?.kind === item.kind &&
+													renew.variables.id === item.id
 												}
 												onEdit={
 													item.kind === "subscription"
 														? () => openEdit(item.id)
 														: undefined
 												}
-												onRenew={
-													item.kind === "subscription"
-														? () => renew.mutate(item.id)
-														: undefined
+												onRenew={() =>
+													renew.mutate({ kind: item.kind, id: item.id })
 												}
 											/>
 										))}

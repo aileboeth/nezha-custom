@@ -713,6 +713,8 @@ export const ServerCard: React.FC<ServerCardProps> = ({ data, mutate }) => {
                                                                 <SelectItem value="Month">
                                                                     {t("PublicNote.Month")}
                                                                 </SelectItem>
+                                                                <SelectItem value="季">每季</SelectItem>
+                                                                <SelectItem value="半年">每半年</SelectItem>
                                                                 <SelectItem value="Year">
                                                                     {t("PublicNote.Year")}
                                                                 </SelectItem>

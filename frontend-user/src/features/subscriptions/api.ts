@@ -68,7 +68,13 @@ export function useSubscriptionActions() {
 		onSuccess,
 	});
 	const renew = useMutation({
-		mutationFn: (id: number) => send("POST", `/${id}/renew`),
+		mutationFn: ({
+			kind,
+			id,
+		}: {
+			kind: "subscription" | "server";
+			id: number;
+		}) => send("POST", `${kind === "server" ? "/server" : ""}/${id}/renew`),
 		onSuccess,
 	});
 	const remove = useMutation({
