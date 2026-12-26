@@ -353,6 +353,14 @@ dialog.nz-panel::backdrop {
 		transition-duration: 0.09s;
 	}
 
+	.nz-toast {
+		animation: nz-toast-in 0.6s var(--nz-spring-soft);
+	}
+
+	.nz-toast[data-leaving] {
+		animation: nz-toast-out 0.22s ease-in forwards;
+	}
+
 	/* First entrance of the home page */
 	.nz-enter .server-overview > *,
 	.nz-enter .nz-tilt {
@@ -594,6 +602,22 @@ dialog.nz-panel::backdrop {
 	}
 	to {
 		clip-path: inset(0);
+	}
+}
+
+@keyframes nz-toast-in {
+	from {
+		opacity: 0;
+		translate: 0 28px;
+		scale: 0.94;
+	}
+}
+
+@keyframes nz-toast-out {
+	to {
+		opacity: 0;
+		translate: 0 14px;
+		scale: 0.96;
 	}
 }
 

@@ -5,7 +5,7 @@ import { subscriptionsAsServers } from "@/features/subscriptions/items";
 import { useLoginUser } from "@/hooks/use-login-user";
 import { useWebSocketContext } from "@/hooks/use-websocket-context";
 import type { NezhaServer } from "@/types/nezha-api";
-import { ExpiryAlertToasts } from "./ExpiryAlertToasts";
+import { areAlertsMuted, ExpiryAlertToasts } from "./ExpiryAlertToasts";
 import { useThemeConfig } from "./theme-config";
 import { WelcomeBubble } from "./WelcomeBubble";
 
@@ -53,7 +53,7 @@ function useBillingServers(servers: NezhaServer[]) {
  */
 function ExpiryAlertRunner() {
 	const { renewal_calendar } = useThemeConfig();
-	const [done, setDone] = useState(false);
+	const [done, setDone] = useState(areAlertsMuted);
 
 	if (!renewal_calendar.enable_expiry_alerts || done) {
 		return null;
