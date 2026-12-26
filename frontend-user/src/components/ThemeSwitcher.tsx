@@ -9,6 +9,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { reveal } from "@/features/motion/reveal";
 import { useRuntimeConfig } from "@/lib/runtime-config";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +23,10 @@ export function ModeToggle() {
 
 	const handleSelect = (e: Event, newTheme: Theme) => {
 		e.preventDefault();
-		setTheme(newTheme);
+		reveal(
+			() => setTheme(newTheme),
+			e.currentTarget instanceof Element ? e.currentTarget : null,
+		);
 	};
 
 	return (

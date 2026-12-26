@@ -392,12 +392,9 @@ export default function ServerDetailOverview({
 							<p className="text-xs text-muted-foreground">
 								{t("serverDetail.lastActive")}
 							</p>
-							<NumericText
-								value={
-									last_active_time_string ? last_active_time_string : "N/A"
-								}
-								className="text-xs"
-							/>
+							<p className="text-xs tabular-nums">
+								{last_active_time_string || "N/A"}
+							</p>
 						</section>
 					</CardContent>
 				</Card>

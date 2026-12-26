@@ -35,7 +35,7 @@ export default function TabSwitch({
 							height: indicator.height,
 							transform: `translate(${indicator.x}px, ${indicator.y}px)`,
 							transition: indicator.shouldAnimate
-								? "transform 0.5s var(--timing), width 0.5s var(--timing), height 0.5s var(--timing)"
+								? "transform 0.55s var(--nz-spring-soft), width 0.55s var(--nz-spring-calm), height 0.55s var(--nz-spring-calm)"
 								: "none",
 							width: indicator.width,
 						}}
@@ -52,7 +52,7 @@ export default function TabSwitch({
 							setCurrentTab(tab);
 						}}
 						className={cn(
-							"relative cursor-pointer rounded-3xl px-2.5 py-1.5 text-xs font-semibold transition-all duration-500 ease-in-out hover:text-stone-950 sm:px-3 sm:py-2 sm:text-[13px] hover:dark:text-stone-50",
+							"nz-press relative cursor-pointer rounded-3xl px-2.5 py-1.5 text-xs font-semibold hover:text-stone-950 sm:px-3 sm:py-2 sm:text-[13px] hover:dark:text-stone-50",
 							currentTab === tab
 								? "text-black dark:text-white"
 								: "text-stone-400 dark:text-stone-500",

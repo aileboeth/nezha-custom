@@ -168,7 +168,7 @@ export default function SettingsPage() {
                         </p>
                     </div>
                     <Button asChild size="sm" variant="default" className="shrink-0">
-                        <Link to="/dashboard/settings/theme-custom">
+                        <Link viewTransition to="/dashboard/settings/theme-custom">
                             {t("ThemeStudio.BannerAction", { defaultValue: "打开主题增强设置" })}
                         </Link>
                     </Button>

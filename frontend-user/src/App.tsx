@@ -16,7 +16,7 @@ import Header, { RefreshToast } from "./components/Header";
 import LocalErrorBoundary from "./components/LocalErrorBoundary";
 import PageSkeleton from "./components/loading/PageSkeleton";
 import { ServerDetailPageLoading } from "./components/loading/ServerDetailLoading";
-import RetryableLazy from "./components/RetryableLazy";
+import RetryableLazy, { preloadComponent } from "./components/RetryableLazy";
 import { pageRendered } from "./features/motion/page-transition";
 import { ThemeCustomOverlay } from "./features/theme-custom/ThemeCustomOverlay";
 import {
@@ -123,6 +123,11 @@ const MainApp: React.FC = () => {
 	useEffect(() => {
 		// Preloading is optional; lazy routing retains its normal error boundary.
 		preloadServerDetail();
+		const timer = setTimeout(() => {
+			void preloadComponent(loadLatencyMatrix);
+			void preloadComponent(loadSubscriptions);
+		}, 1500);
+		return () => clearTimeout(timer);
 	}, []);
 
 	useEffect(() => {

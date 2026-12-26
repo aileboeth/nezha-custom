@@ -94,15 +94,20 @@
 }
 
 .nz-digit {
+	position: relative;
 	height: 1.3em;
 	overflow: hidden;
 	user-select: none;
 }
 
-.nz-digit > span {
-	display: block;
+.nz-reel {
+	position: absolute;
+	top: 0;
+	left: 50%;
+	margin-left: -1em;
+	width: 2em;
+	text-align: center;
 }
-
 /* Cards */
 .nz-tilt {
 	position: relative;
@@ -292,8 +297,20 @@ dialog.nz-panel::backdrop {
 	}
 }
 
+@supports not (transition-timing-function: linear(0, 1)) {
+	:root {
+		--nz-spring-press: cubic-bezier(0.34, 1.4, 0.64, 1);
+		--nz-spring-soft: cubic-bezier(0.34, 1.2, 0.64, 1);
+		--nz-spring-calm: cubic-bezier(0.22, 1, 0.36, 1);
+	}
+}
+
 @media (prefers-reduced-motion: no-preference) {
-	.nz-digit > span {
+	@view-transition {
+		navigation: auto;
+	}
+
+	.nz-reel {
 		transition: transform 0.75s var(--nz-spring-calm);
 	}
 
@@ -447,6 +464,45 @@ dialog.nz-panel::backdrop {
 	}
 
 	/* Card <-> detail page */
+	/* To and from the admin pages, which are a separate application. */
+	::view-transition-group(root) {
+		animation-duration: 0.35s;
+	}
+
+	html[data-reveal]::view-transition-old(root),
+	html[data-reveal="circle"]::view-transition-new(root) {
+		animation: none;
+		mix-blend-mode: normal;
+	}
+
+	html[data-reveal="fade"]::view-transition-new(root) {
+		animation: nz-fade 0.55s ease both;
+		mix-blend-mode: normal;
+	}
+
+	.nz-bg-layer {
+		animation: nz-fade 0.7s ease;
+	}
+
+	.nz-press {
+		transition: scale 0.5s var(--nz-spring-press);
+	}
+
+	.nz-press:active {
+		scale: 0.93;
+		transition-duration: 0.09s;
+	}
+
+	/* The line under the current page moves over to the next one. */
+	html[data-page-transition] .nz-nav-mark {
+		view-transition-name: nz-nav-mark;
+	}
+
+	::view-transition-group(nz-nav-mark) {
+		animation-duration: 0.45s;
+		animation-timing-function: var(--nz-spring-soft);
+	}
+
 	/* Header, tools and wallpaper are the root: they stay exactly as they are. */
 	html[data-page-transition] .nz-page {
 		view-transition-name: nz-page;
@@ -456,11 +512,11 @@ dialog.nz-panel::backdrop {
 		view-transition-name: nz-overview;
 	}
 
-	::view-transition-old(root) {
+	html[data-page-transition]::view-transition-old(root) {
 		display: none;
 	}
 
-	::view-transition-new(root) {
+	html[data-page-transition]::view-transition-new(root) {
 		animation: none;
 	}
 
@@ -476,7 +532,7 @@ dialog.nz-panel::backdrop {
 	}
 
 	::view-transition-new(nz-page) {
-		animation: nz-fade 0.3s ease-out 0.12s both;
+		animation: nz-arrive 0.42s var(--nz-spring-calm) 0.1s both;
 		mix-blend-mode: normal;
 	}
 
@@ -538,6 +594,13 @@ dialog.nz-panel::backdrop {
 	}
 	to {
 		clip-path: inset(0);
+	}
+}
+
+@keyframes nz-arrive {
+	from {
+		opacity: 0;
+		translate: 0 18px;
 	}
 }
 

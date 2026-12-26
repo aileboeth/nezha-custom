@@ -9,19 +9,19 @@ export const NotificationTab = ({ className }: { className?: string }) => {
         <Tabs value={location.pathname} className={className}>
             <TabsList className="grid h-auto w-full grid-cols-1 gap-1 sm:grid-cols-3">
                 <TabsTrigger value="/dashboard/notification" asChild className="py-2">
-                    <Link to="/dashboard/notification" className="flex items-center gap-1.5">
+                    <Link viewTransition to="/dashboard/notification" className="flex items-center gap-1.5">
                         <Bell className="h-3.5 w-3.5" />
                         <span>① 推送渠道（收消息）</span>
                     </Link>
                 </TabsTrigger>
                 <TabsTrigger value="/dashboard/notification-group" asChild className="py-2">
-                    <Link to="/dashboard/notification-group" className="flex items-center gap-1.5">
+                    <Link viewTransition to="/dashboard/notification-group" className="flex items-center gap-1.5">
                         <FolderKanban className="h-3.5 w-3.5" />
                         <span>② 通知分组（打包渠道）</span>
                     </Link>
                 </TabsTrigger>
                 <TabsTrigger value="/dashboard/alert-rule" asChild className="py-2">
-                    <Link to="/dashboard/alert-rule" className="flex items-center gap-1.5">
+                    <Link viewTransition to="/dashboard/alert-rule" className="flex items-center gap-1.5">
                         <ShieldAlert className="h-3.5 w-3.5" />
                         <span>③ 警报规则（触发条件）</span>
                     </Link>
@@ -58,7 +58,7 @@ export const NotificationFlowGuide = ({ currentStep }: { currentStep: 1 | 2 | 3 
             {steps.map((s) => {
                 const active = s.num === currentStep
                 return (
-                    <Link
+                    <Link viewTransition
                         key={s.num}
                         to={s.to}
                         className={`rounded-lg border px-3.5 py-2.5 transition-colors ${

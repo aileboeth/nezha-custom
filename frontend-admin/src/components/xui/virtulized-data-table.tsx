@@ -132,7 +132,7 @@ export function DataTable<TData extends RowData>({
     }, [isDesktop])
 
     return (
-        <div className="rounded-md border" ref={ref} style={{ height: heightState }}>
+        <div className="nz-glass nz-table rounded-md border" ref={ref} style={{ height: heightState }}>
             <TableVirtuoso
                 totalCount={rows.length}
                 components={{

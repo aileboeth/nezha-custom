@@ -59,20 +59,30 @@ export const SettingsTab = ({ className }: { className?: string }) => {
                         {index > 0 && <span aria-hidden className="mx-2 h-4 w-px bg-border" />}
                         <div role="group" className="flex items-center">
                             {pages.map((page) => (
-                                <NavLink
+                                <NavLink viewTransition
                                     key={page.to}
                                     to={page.to}
                                     end
                                     className={({ isActive }) =>
                                         cn(
-                                            "-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
+                                            "relative whitespace-nowrap px-3 py-2.5 text-sm font-medium transition-colors",
                                             isActive
-                                                ? "border-primary text-foreground"
-                                                : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
+                                                ? "text-foreground"
+                                                : "text-muted-foreground hover:text-foreground",
                                         )
                                     }
                                 >
-                                    {page.label}
+                                    {({ isActive }) => (
+                                        <>
+                                            {page.label}
+                                            {isActive && (
+                                                <span
+                                                    aria-hidden
+                                                    className="nz-subtab absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-foreground"
+                                                />
+                                            )}
+                                        </>
+                                    )}
                                 </NavLink>
                             ))}
                         </div>

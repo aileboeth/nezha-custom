@@ -60,6 +60,8 @@ export default function Header() {
     // The settings page itself keeps administrator-only configuration protected.
 
     const location = useLocation()
+    // The first page after a full load is /dashboard/, links lead to /dashboard.
+    const pathname = location.pathname.replace(/\/$/, "")
     const isDesktop = useMediaQuery("(min-width: 890px)")
 
     const [open, setOpen] = useState(false)
@@ -71,14 +73,14 @@ export default function Header() {
     const disableAnimatedMan = window.DisableAnimatedMan as boolean
 
     return isDesktop ? (
-        <header className="flex overflow-visible border-b-[1px] bg-muted px-4 pt-7 dark:bg-black/40">
+        <header className="nz-header flex overflow-visible border-b-[1px] border-foreground/8 px-4 pt-7">
             <NavigationMenu className="relative mx-auto flex w-full max-w-7xl flex-col items-start">
                 {!disableAnimatedMan && (
                     <img
                         className={cn(
                             "pointer-events-none select-none hidden xl:block absolute right-1 top-10 z-20 w-[72px]",
                             {
-                                "!hidden": location.pathname === "/dashboard/login",
+                                "!hidden": pathname === "/dashboard/login",
                             },
                         )}
                         alt=""
@@ -95,7 +97,7 @@ export default function Header() {
                                 " !text-foreground hover:opacity-60 transition-opacity"
                             }
                         >
-                            <Link to={profile ? "/dashboard" : "#"}>
+                            <Link viewTransition to={profile ? "/dashboard" : "#"}>
                                 <img className="h-7 mr-1" src="/dashboard/logo.svg" />
                                 {t("nezha")}
                             </Link>
@@ -137,7 +139,7 @@ export default function Header() {
                                                 <DropdownMenuItem
                                                     onClick={() => {
                                                         setDropdownOpen(false)
-                                                        navigate("/dashboard/profile")
+                                                        navigate("/dashboard/profile", { viewTransition: true })
                                                     }}
                                                     className="cursor-pointer"
                                                 >
@@ -149,7 +151,7 @@ export default function Header() {
                                                 <DropdownMenuItem
                                                     onClick={() => {
                                                         setDropdownOpen(false)
-                                                        navigate("/dashboard/settings")
+                                                        navigate("/dashboard/settings", { viewTransition: true })
                                                     }}
                                                     className="cursor-pointer"
                                                 >
@@ -193,69 +195,69 @@ export default function Header() {
                             <NavigationMenuItem className="shrink-0">
                                 <NzNavigationMenuLink
                                     asChild
-                                    active={location.pathname === "/dashboard"}
+                                    active={pathname === "/dashboard"}
                                 >
-                                    <Link to="/dashboard">{t("Server")}</Link>
+                                    <Link viewTransition to="/dashboard">{t("Server")}</Link>
                                 </NzNavigationMenuLink>
                             </NavigationMenuItem>
                             <NavigationMenuItem className="shrink-0">
                                 <NzNavigationMenuLink
                                     asChild
-                                    active={location.pathname === "/dashboard/service"}
+                                    active={pathname === "/dashboard/service"}
                                 >
-                                    <Link to="/dashboard/service">{t("Service")}</Link>
+                                    <Link viewTransition to="/dashboard/service">{t("Service")}</Link>
                                 </NzNavigationMenuLink>
                             </NavigationMenuItem>
                             <NavigationMenuItem className="shrink-0">
                                 <NzNavigationMenuLink
                                     asChild
-                                    active={location.pathname === "/dashboard/cron"}
+                                    active={pathname === "/dashboard/cron"}
                                 >
-                                    <Link to="/dashboard/cron">{t("Task")}</Link>
+                                    <Link viewTransition to="/dashboard/cron">{t("Task")}</Link>
                                 </NzNavigationMenuLink>
                             </NavigationMenuItem>
                             <NavigationMenuItem className="shrink-0">
                                 <NzNavigationMenuLink
                                     asChild
                                     active={
-                                        location.pathname === "/dashboard/notification" ||
-                                        location.pathname === "/dashboard/notification-group" ||
-                                        location.pathname === "/dashboard/alert-rule"
+                                        pathname === "/dashboard/notification" ||
+                                        pathname === "/dashboard/notification-group" ||
+                                        pathname === "/dashboard/alert-rule"
                                     }
                                 >
-                                    <Link to="/dashboard/notification">{t("Notification")}</Link>
+                                    <Link viewTransition to="/dashboard/notification">{t("Notification")}</Link>
                                 </NzNavigationMenuLink>
                             </NavigationMenuItem>
                             <NavigationMenuItem className="shrink-0">
                                 <NzNavigationMenuLink
                                     asChild
-                                    active={location.pathname === "/dashboard/ddns"}
+                                    active={pathname === "/dashboard/ddns"}
                                 >
-                                    <Link to="/dashboard/ddns">{t("DDNS")}</Link>
+                                    <Link viewTransition to="/dashboard/ddns">{t("DDNS")}</Link>
                                 </NzNavigationMenuLink>
                             </NavigationMenuItem>
                             <NavigationMenuItem className="shrink-0">
                                 <NzNavigationMenuLink
                                     asChild
-                                    active={location.pathname === "/dashboard/nat"}
+                                    active={pathname === "/dashboard/nat"}
                                 >
-                                    <Link to="/dashboard/nat">{t("NATT")}</Link>
+                                    <Link viewTransition to="/dashboard/nat">{t("NATT")}</Link>
                                 </NzNavigationMenuLink>
                             </NavigationMenuItem>
                             <NavigationMenuItem className="shrink-0">
                                 <NzNavigationMenuLink
                                     asChild
-                                    active={location.pathname === "/dashboard/server-group"}
+                                    active={pathname === "/dashboard/server-group"}
                                 >
-                                    <Link to="/dashboard/server-group">{t("Group")}</Link>
+                                    <Link viewTransition to="/dashboard/server-group">{t("Group")}</Link>
                                 </NzNavigationMenuLink>
                             </NavigationMenuItem>
                             <NavigationMenuItem className="shrink-0">
                                 <NzNavigationMenuLink
                                     asChild
-                                    active={location.pathname === "/dashboard/transfer"}
+                                    active={pathname === "/dashboard/transfer"}
                                 >
-                                    <Link to="/dashboard/transfer">{t("Transfer.Title")}</Link>
+                                    <Link viewTransition to="/dashboard/transfer">{t("Transfer.Title")}</Link>
                                 </NzNavigationMenuLink>
                             </NavigationMenuItem>
                             {profile.role === 0 && (
@@ -263,33 +265,33 @@ export default function Header() {
                                     <NavigationMenuItem className="shrink-0">
                                         <NzNavigationMenuLink
                                             asChild
-                                            active={location.pathname === "/dashboard/expiry-notify"}
+                                            active={pathname === "/dashboard/expiry-notify"}
                                         >
-                                            <Link to="/dashboard/expiry-notify">到期提醒</Link>
+                                            <Link viewTransition to="/dashboard/expiry-notify">到期提醒</Link>
                                         </NzNavigationMenuLink>
                                     </NavigationMenuItem>
                                     <NavigationMenuItem className="shrink-0">
                                         <NzNavigationMenuLink
                                             asChild
-                                            active={location.pathname === "/dashboard/ai-ops"}
+                                            active={pathname === "/dashboard/ai-ops"}
                                         >
-                                            <Link to="/dashboard/ai-ops">AI 运维</Link>
+                                            <Link viewTransition to="/dashboard/ai-ops">AI 运维</Link>
                                         </NzNavigationMenuLink>
                                     </NavigationMenuItem>
                                     <NavigationMenuItem className="shrink-0">
                                         <NzNavigationMenuLink
                                             asChild
-                                            active={location.pathname === "/dashboard/migration"}
+                                            active={pathname === "/dashboard/migration"}
                                         >
-                                            <Link to="/dashboard/migration">备份与搬家</Link>
+                                            <Link viewTransition to="/dashboard/migration">备份与搬家</Link>
                                         </NzNavigationMenuLink>
                                     </NavigationMenuItem>
                                     <NavigationMenuItem className="shrink-0">
                                         <NzNavigationMenuLink
                                             asChild
-                                            active={location.pathname === "/dashboard/relay"}
+                                            active={pathname === "/dashboard/relay"}
                                         >
-                                            <Link to="/dashboard/relay">中转路由</Link>
+                                            <Link viewTransition to="/dashboard/relay">中转路由</Link>
                                         </NzNavigationMenuLink>
                                     </NavigationMenuItem>
                                 </>
@@ -300,7 +302,7 @@ export default function Header() {
             </NavigationMenu>
         </header>
     ) : (
-        <header className="flex dark:bg-black/40 bg-muted border-b-[1px] px-4 h-16">
+        <header className="nz-header flex border-b-[1px] border-foreground/8 px-4 h-16">
             <div className="flex max-w-max flex-1 items-center justify-center gap-2">
                 {profile && (
                     <Drawer open={open} onOpenChange={setOpen}>
@@ -316,7 +318,7 @@ export default function Header() {
                             </DrawerHeader>
                             <div className="grid gap-1 px-4">
                                 {pages.slice(0).map((item, index) => (
-                                    <Link
+                                    <Link viewTransition
                                         key={index}
                                         to={item.href ? item.href : "#"}
                                         className="py-1 text-sm"
@@ -329,7 +331,7 @@ export default function Header() {
                                 ))}
                                 {profile.role === 0 && (
                                     <>
-                                        <Link
+                                        <Link viewTransition
                                             to="/dashboard/expiry-notify"
                                             className="py-1 text-sm"
                                             onClick={() => {
@@ -338,7 +340,7 @@ export default function Header() {
                                         >
                                             到期提醒
                                         </Link>
-                                        <Link
+                                        <Link viewTransition
                                             to="/dashboard/ai-ops"
                                             className="py-1 text-sm"
                                             onClick={() => {
@@ -347,7 +349,7 @@ export default function Header() {
                                         >
                                             AI 运维
                                         </Link>
-                                        <Link
+                                        <Link viewTransition
                                             to="/dashboard/migration"
                                             className="py-1 text-sm"
                                             onClick={() => {
@@ -356,7 +358,7 @@ export default function Header() {
                                         >
                                             备份与搬家
                                         </Link>
-                                        <Link
+                                        <Link viewTransition
                                             to="/dashboard/relay"
                                             className="py-1 text-sm"
                                             onClick={() => {
@@ -377,7 +379,7 @@ export default function Header() {
                     </Drawer>
                 )}
             </div>
-            <Link
+            <Link viewTransition
                 className="mx-2 my-2 inline-flex w-full items-center"
                 to={profile ? "/dashboard" : "#"}
             >
@@ -414,7 +416,7 @@ export default function Header() {
                                     <DropdownMenuItem
                                         onClick={() => {
                                             setDropdownOpen(false)
-                                            navigate("/dashboard/profile")
+                                            navigate("/dashboard/profile", { viewTransition: true })
                                         }}
                                         className="cursor-pointer"
                                     >
@@ -426,7 +428,7 @@ export default function Header() {
                                     <DropdownMenuItem
                                         onClick={() => {
                                             setDropdownOpen(false)
-                                            navigate("/dashboard/settings")
+                                            navigate("/dashboard/settings", { viewTransition: true })
                                         }}
                                         className="cursor-pointer"
                                     >

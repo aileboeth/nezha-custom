@@ -7,6 +7,7 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
+import { reveal } from "@/features/motion/reveal";
 import { useLoginUser } from "@/hooks/use-login-user";
 import { useTheme } from "@/hooks/use-theme";
 import {
@@ -86,9 +87,11 @@ export function WallpaperPicker() {
 	const ownActive = Boolean(own && backgroundImage === own.url);
 
 	const apply = (tone?: Tone) => {
-		refreshRuntimeConfig();
-		const next = tone ?? toneOf(readRuntimeConfig().backgroundImage);
-		if (next) setTheme(next);
+		reveal(() => {
+			refreshRuntimeConfig();
+			const next = tone ?? toneOf(readRuntimeConfig().backgroundImage);
+			if (next) setTheme(next);
+		});
 	};
 	const choose = (url: string | undefined) => {
 		setMessage(undefined);

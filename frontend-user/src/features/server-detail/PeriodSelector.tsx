@@ -52,7 +52,7 @@ export function PeriodSelector({
 								height: indicator.height,
 								transform: `translate(${indicator.x}px, ${indicator.y}px)`,
 								transition: indicator.shouldAnimate
-									? "transform 0.5s var(--timing), width 0.5s var(--timing), height 0.5s var(--timing)"
+									? "transform 0.55s var(--nz-spring-soft), width 0.55s var(--nz-spring-calm), height 0.55s var(--nz-spring-calm)"
 									: "none",
 								width: indicator.width,
 							}}
@@ -81,7 +81,7 @@ export function PeriodSelector({
 									}
 								}}
 								className={cn(
-									"relative cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors duration-300 sm:px-3 sm:py-1.5",
+									"nz-press relative cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors duration-300 sm:px-3 sm:py-1.5",
 									selectedPeriod === period.value
 										? "text-foreground"
 										: "text-muted-foreground hover:text-foreground",

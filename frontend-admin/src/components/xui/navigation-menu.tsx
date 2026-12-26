@@ -31,6 +31,7 @@ export const NzNavigationMenuLink = ({
             {active && (
                 <motion.div
                     layoutId="tab-underline"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
                     className="absolute bottom-0 left-1 right-1 h-[2px] rounded-full bg-black dark:bg-white"
                 />
             )}

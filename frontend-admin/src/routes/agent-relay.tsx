@@ -618,7 +618,7 @@ export default function AgentRelayPage() {
                                                     当前 Agent 版本 {node.agent_version || "未知"}，请先一键升级到{" "}
                                                     {overview.min_relay_agent_version}+
                                                 </span>
-                                                <Link
+                                                <Link viewTransition
                                                     to="/dashboard/"
                                                     className="shrink-0 font-semibold underline"
                                                 >

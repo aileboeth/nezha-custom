@@ -55,7 +55,15 @@
     </script>
     <link rel="icon" type="image/png" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>哪吒监控 Nezha Monitoring</title>
+    <style>
+            /* Here and not only in the stylesheet: it must be known when the page is revealed. */
+            @media (prefers-reduced-motion: no-preference) {
+                @view-transition {
+                    navigation: auto;
+                }
+            }
+        </style>
+        <title>哪吒监控 Nezha Monitoring</title>
 
     <!-- PWA -->
     <link rel="manifest" href="/manifest.json" />

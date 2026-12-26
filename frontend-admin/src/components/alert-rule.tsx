@@ -945,7 +945,7 @@ export const AlertRuleCard: React.FC<AlertRuleCardProps> = ({ data, mutate }) =>
                                                 {(!notifierGroup || notifierGroup.length === 0) && (
                                                     <p className="text-[11px] text-amber-600 dark:text-amber-400">
                                                         还没有通知分组？请先去{" "}
-                                                        <Link
+                                                        <Link viewTransition
                                                             to="/dashboard/notification"
                                                             className="underline font-medium"
                                                         >

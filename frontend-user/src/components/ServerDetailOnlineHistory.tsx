@@ -144,7 +144,7 @@ function DaysSelector({
 						height: indicator.height,
 						transform: `translate(${indicator.x}px, ${indicator.y}px)`,
 						transition: indicator.shouldAnimate
-							? "transform 0.5s var(--timing), width 0.5s var(--timing), height 0.5s var(--timing)"
+							? "transform 0.55s var(--nz-spring-soft), width 0.55s var(--nz-spring-calm), height 0.55s var(--nz-spring-calm)"
 							: "none",
 						width: indicator.width,
 					}}
@@ -208,7 +208,7 @@ function PeriodsModeSwitch({
 						height: indicator.height,
 						transform: `translate(${indicator.x}px, ${indicator.y}px)`,
 						transition: indicator.shouldAnimate
-							? "transform 0.5s var(--timing), width 0.5s var(--timing), height 0.5s var(--timing)"
+							? "transform 0.55s var(--nz-spring-soft), width 0.55s var(--nz-spring-calm), height 0.55s var(--nz-spring-calm)"
 							: "none",
 						width: indicator.width,
 					}}

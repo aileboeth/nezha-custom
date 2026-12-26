@@ -43,11 +43,11 @@ export default function Root() {
             <section className="text-sm mx-auto h-full flex flex-col justify-between">
                 <div>
                     <Header />
-                    <div className="mx-auto max-w-7xl">
+                    <div className="nz-page mx-auto max-w-7xl">
                         <Outlet />
                     </div>
                 </div>
-                <footer className="mx-5 py-5 text-foreground/50 font-light text-xs text-center">
+                <footer className="nz-footer mx-5 py-5 text-foreground/50 font-light text-xs text-center">
                     &copy; 2019-{new Date().getFullYear()} {t("nezha")} {settingData?.version}
                 </footer>
             </section>

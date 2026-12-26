@@ -17,7 +17,7 @@ describe("rolling numbers", () => {
 		rerender(<NumericText value="10.7 GiB" />);
 		expect(reels()).toHaveLength(3);
 		expect(reels()[2]).toBe(last);
-		expect((last.firstElementChild as HTMLElement).style.transform).toBe(
+		expect((last.lastElementChild as HTMLElement).style.transform).toBe(
 			"translateY(-70%)",
 		);
 	});

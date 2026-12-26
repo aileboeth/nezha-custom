@@ -6,6 +6,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { reveal } from "@/lib/reveal"
 import { Moon, Sun } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -13,8 +14,8 @@ export function ModeToggle() {
     const { t } = useTranslation()
     const { setTheme } = useTheme()
 
-    const toggleTheme = (theme: Theme) => {
-        setTheme(theme)
+    const toggleTheme = (theme: Theme, item: Element) => {
+        reveal(() => setTheme(theme), item)
     }
 
     return (
@@ -27,13 +28,13 @@ export function ModeToggle() {
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => toggleTheme("light")}>
+                <DropdownMenuItem onClick={(event) => toggleTheme("light", event.currentTarget)}>
                     {t("theme.light")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => toggleTheme("dark")}>
+                <DropdownMenuItem onClick={(event) => toggleTheme("dark", event.currentTarget)}>
                     {t("theme.dark")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => toggleTheme("system")}>
+                <DropdownMenuItem onClick={(event) => toggleTheme("system", event.currentTarget)}>
                     {t("theme.system")}
                 </DropdownMenuItem>
             </DropdownMenuContent>

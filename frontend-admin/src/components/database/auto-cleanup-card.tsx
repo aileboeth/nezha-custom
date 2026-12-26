@@ -213,7 +213,7 @@ export function AutoCleanupCard({
                                 </p>
                                 <p>{t("Database.Confirm.Irreversible")}</p>
                                 <p>
-                                    <Link to="/dashboard/settings/backup" className="underline">
+                                    <Link viewTransition to="/dashboard/settings/backup" className="underline">
                                         {t("Database.Confirm.GoBackup")}
                                     </Link>
                                 </p>

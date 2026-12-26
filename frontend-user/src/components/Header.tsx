@@ -3,10 +3,12 @@ import { Activity, CalendarClock } from "lucide-react";
 import { DateTime } from "luxon";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ModeToggle } from "@/components/ThemeSwitcher";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageLink } from "@/features/motion/PageLink";
+import { transitionTo } from "@/features/motion/page-transition";
 import { GreetingOverview } from "@/features/theme-custom/GreetingOverview";
 import { useThemeConfig } from "@/features/theme-custom/theme-config";
 import { WallpaperPicker } from "@/features/wallpaper/WallpaperPicker";
@@ -106,7 +108,12 @@ function Header({
 				<section
 					onClick={() => {
 						safeSessionStorage.removeItem("selectedGroup");
-						navigate("/");
+						if (pathname !== "/")
+							transitionTo(
+								() => navigate("/"),
+								null,
+								() => null,
+							);
 					}}
 					aria-busy={brandingLoading}
 					className="cursor-pointer flex items-center sm:text-base text-sm font-medium"
@@ -286,17 +293,23 @@ function LatencyLink() {
 	const isActive = pathname === "/latency";
 
 	return (
-		<Link
+		<PageLink
 			to="/latency"
 			aria-current={isActive ? "page" : undefined}
 			className={cn(
-				"flex items-center text-nowrap gap-1 text-sm font-medium transition-opacity",
+				"nz-press relative flex items-center text-nowrap gap-1 py-1 text-sm font-medium",
 				isActive ? "opacity-100 text-primary" : "opacity-60 hover:opacity-100",
 			)}
 		>
 			<Activity className="h-3.5 w-3.5" aria-hidden="true" />
 			<span>{t("latencyMatrix.navLabel", "延迟对比")}</span>
-		</Link>
+			{isActive && (
+				<span
+					aria-hidden="true"
+					className="nz-nav-mark absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-foreground"
+				/>
+			)}
+		</PageLink>
 	);
 }
 
@@ -309,17 +322,23 @@ function SubscriptionsLink() {
 	if (!isAuthenticated) return null;
 
 	return (
-		<Link
+		<PageLink
 			to="/subscriptions"
 			aria-current={isActive ? "page" : undefined}
 			className={cn(
-				"flex items-center text-nowrap gap-1 text-sm font-medium transition-opacity",
+				"nz-press relative flex items-center text-nowrap gap-1 py-1 text-sm font-medium",
 				isActive ? "opacity-100 text-primary" : "opacity-60 hover:opacity-100",
 			)}
 		>
 			<CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
 			<span>{t("subscriptions.navLabel", "订阅")}</span>
-		</Link>
+			{isActive && (
+				<span
+					aria-hidden="true"
+					className="nz-nav-mark absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-foreground"
+				/>
+			)}
+		</PageLink>
 	);
 }
 

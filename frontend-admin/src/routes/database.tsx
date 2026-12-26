@@ -977,7 +977,7 @@ export default function DatabasePage() {
                                             </>
                                         )}
                                         <p>
-                                            <Link
+                                            <Link viewTransition
                                                 to="/dashboard/settings/backup"
                                                 className="underline"
                                             >

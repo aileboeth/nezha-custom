@@ -8,6 +8,7 @@ import RetryableLazy from "@/components/RetryableLazy";
 import ServerDetailOverview from "@/components/ServerDetailOverview";
 import TabSwitch from "@/components/TabSwitch";
 import { Separator } from "@/components/ui/separator";
+import { useSwap } from "@/features/motion/use-swap";
 import { useThemeConfig } from "@/features/theme-custom/theme-config";
 import { useWebSocketContext } from "@/hooks/use-websocket-context";
 import {
@@ -63,6 +64,11 @@ export default function ServerDetail() {
 		}
 	}, [showUnlockTab, currentTab]);
 
+	const content = useSwap(currentTab, {
+		order: tabs,
+		cascade: ".server-charts > *",
+	});
+
 	if (!server_id) {
 		return <Navigate to="/404" replace />;
 	}
@@ -82,43 +88,45 @@ export default function ServerDetail() {
 				<Separator className="hidden flex-1 sm:block" />
 			</section>
 
-			{currentTab === "Detail" && (
-				<RetryableLazy
-					load={loadServerDetailChart}
-					getPreloaded={getPreloadedServerDetailChart}
-					componentProps={{ server_id }}
-					fallback={<ServerDetailChartLoading />}
-					resetKey={server_id}
-					title={t("error.chartFailed")}
-				/>
-			)}
-			{currentTab === "Network" && (
-				<RetryableLazy
-					load={loadNetworkChart}
-					componentProps={{ server_id: numericServerId, show: true }}
-					fallback={<NetworkChartLoading />}
-					resetKey={server_id}
-					title={t("error.chartFailed")}
-				/>
-			)}
-			{currentTab === "Online" && (
-				<RetryableLazy
-					load={loadOnlineHistory}
-					componentProps={{ server_id }}
-					fallback={<OnlineHistorySkeleton />}
-					resetKey={server_id}
-					title={t("error.chartFailed")}
-				/>
-			)}
-			{currentTab === "Unlock" && showUnlockTab && (
-				<RetryableLazy
-					load={loadServerInspectionTab}
-					componentProps={{ server_id: numericServerId }}
-					fallback={<OnlineHistorySkeleton />}
-					resetKey={server_id}
-					title={t("error.chartFailed")}
-				/>
-			)}
+			<div ref={content} className="flex flex-col gap-4">
+				{currentTab === "Detail" && (
+					<RetryableLazy
+						load={loadServerDetailChart}
+						getPreloaded={getPreloadedServerDetailChart}
+						componentProps={{ server_id }}
+						fallback={<ServerDetailChartLoading />}
+						resetKey={server_id}
+						title={t("error.chartFailed")}
+					/>
+				)}
+				{currentTab === "Network" && (
+					<RetryableLazy
+						load={loadNetworkChart}
+						componentProps={{ server_id: numericServerId, show: true }}
+						fallback={<NetworkChartLoading />}
+						resetKey={server_id}
+						title={t("error.chartFailed")}
+					/>
+				)}
+				{currentTab === "Online" && (
+					<RetryableLazy
+						load={loadOnlineHistory}
+						componentProps={{ server_id }}
+						fallback={<OnlineHistorySkeleton />}
+						resetKey={server_id}
+						title={t("error.chartFailed")}
+					/>
+				)}
+				{currentTab === "Unlock" && showUnlockTab && (
+					<RetryableLazy
+						load={loadServerInspectionTab}
+						componentProps={{ server_id: numericServerId }}
+						fallback={<OnlineHistorySkeleton />}
+						resetKey={server_id}
+						title={t("error.chartFailed")}
+					/>
+				)}
+			</div>
 		</div>
 	);
 }

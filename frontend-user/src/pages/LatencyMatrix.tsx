@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { PageLink } from "@/features/motion/PageLink";
+import { Segmented } from "@/features/panels/ToolPanel";
 import GroupSwitch from "@/components/GroupSwitch";
 import ServerFlag from "@/components/ServerFlag";
 import { Button } from "@/components/ui/button";
@@ -375,11 +376,11 @@ export default function LatencyMatrix() {
 	const hasCachedData = !!overviewResp?.success;
 
 	return (
-		<div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+		<div className="nz-page mx-auto flex w-full max-w-5xl flex-col gap-4">
 			{/* Top header & controls */}
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div className="flex items-center gap-3">
-					<Link
+					<PageLink
 						to="/"
 						className={cn(
 							"inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-muted",
@@ -388,7 +389,7 @@ export default function LatencyMatrix() {
 					>
 						<ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
 						<span>{t("latencyMatrix.backHome", "返回首页")}</span>
-					</Link>
+					</PageLink>
 					<div>
 						<h1 className="flex items-center gap-2 text-lg font-bold tracking-tight sm:text-xl">
 							<Activity className="h-5 w-5 text-primary" aria-hidden="true" />
@@ -405,30 +406,15 @@ export default function LatencyMatrix() {
 
 				<div className="flex flex-wrap items-center gap-2">
 					{/* Period selector — native Nezha stone pill style */}
-					<fieldset
-						aria-label={t("latencyMatrix.periodLabel", "统计时间窗口")}
-						className="inline-flex items-center gap-0.5 rounded-[50px] bg-stone-100 p-[3px] dark:bg-stone-800"
-					>
-						{periodOptions.map((opt) => {
-							const active = period === opt.value;
-							return (
-								<button
-									key={opt.value}
-									type="button"
-									aria-pressed={active}
-									onClick={() => setPeriod(opt.value)}
-									className={cn(
-										"inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-										active
-											? "bg-white text-foreground shadow-sm dark:bg-stone-700"
-											: "text-stone-500 hover:text-foreground dark:text-stone-400",
-									)}
-								>
-									<span>{opt.label}</span>
-								</button>
-							);
-						})}
-					</fieldset>
+					<Segmented
+						label={t("latencyMatrix.periodLabel", "统计时间窗口")}
+						options={periodOptions.map(
+							({ value, label }) => [value, label] as const,
+						)}
+						value={period}
+						onChange={setPeriod}
+						className="text-xs"
+					/>
 
 					<button
 						type="button"
@@ -528,13 +514,13 @@ export default function LatencyMatrix() {
 								</div>
 								{highlights.fastest ? (
 									<>
-										<Link
+										<PageLink
 											to={`/server/${highlights.fastest.id}`}
 											className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground hover:underline"
 										>
 											<ServerFlag country_code={highlights.fastest.country_code} />
 											<span className="truncate">{highlights.fastest.name}</span>
-										</Link>
+										</PageLink>
 										<div className="flex items-baseline justify-between gap-2 tabular-nums">
 											<span className="text-lg font-semibold text-green-600 dark:text-green-400">
 												{formatMs(highlights.fastest.avg_ms)}
@@ -565,7 +551,7 @@ export default function LatencyMatrix() {
 								</div>
 								{highlights.mostStable ? (
 									<>
-										<Link
+										<PageLink
 											to={`/server/${highlights.mostStable.id}`}
 											className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground hover:underline"
 										>
@@ -575,7 +561,7 @@ export default function LatencyMatrix() {
 											<span className="truncate">
 												{highlights.mostStable.name}
 											</span>
-										</Link>
+										</PageLink>
 										<div className="flex items-baseline justify-between gap-2 tabular-nums">
 											<span className="text-lg font-semibold text-foreground">
 												{highlights.mostStable.stability_score?.toFixed(1)}
@@ -609,7 +595,7 @@ export default function LatencyMatrix() {
 								</div>
 								{highlights.mostUnstable ? (
 									<>
-										<Link
+										<PageLink
 											to={`/server/${highlights.mostUnstable.id}`}
 											className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground hover:underline"
 										>
@@ -619,7 +605,7 @@ export default function LatencyMatrix() {
 											<span className="truncate">
 												{highlights.mostUnstable.name}
 											</span>
-										</Link>
+										</PageLink>
 										<div className="flex items-baseline justify-between gap-2 tabular-nums">
 											<span
 												className={cn(
@@ -1025,7 +1011,7 @@ export default function LatencyMatrix() {
 																	)}
 																/>
 																<ServerFlag country_code={srv.country_code} />
-																<Link
+																<PageLink
 																	to={`/server/${srv.id}`}
 																	className="group inline-flex min-w-0 items-center gap-1 text-xs font-semibold text-foreground hover:text-primary"
 																>
@@ -1034,7 +1020,7 @@ export default function LatencyMatrix() {
 																		className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-70"
 																		aria-hidden="true"
 																	/>
-																</Link>
+																</PageLink>
 															</div>
 															<button
 																type="button"

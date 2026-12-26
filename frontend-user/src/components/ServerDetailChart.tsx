@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import LocalErrorBoundary from "@/components/LocalErrorBoundary";
 import { ServerDetailChartLoading } from "@/components/loading/ServerDetailLoading";
+import { useSwap } from "@/features/motion/use-swap";
 import { ConnectChart } from "@/features/server-detail/ConnectChart";
 import { CpuChart } from "@/features/server-detail/CpuChart";
 import { DiskChart } from "@/features/server-detail/DiskChart";
@@ -60,6 +61,11 @@ export default function ServerDetailChart({
 		}
 	}, [isLogin, isTsdbEnabled, selectedPeriod]);
 
+	const charts = useSwap(selectedPeriod, {
+		order: ["realtime", "1d", "7d", "30d"],
+		cascade: ".server-charts > *",
+	});
+
 	if (!connected && !lastData) {
 		return <ServerDetailChartLoading />;
 	}
@@ -95,112 +101,114 @@ export default function ServerDetailChart({
 				isLogin={isLogin}
 				isTsdbEnabled={isTsdbEnabled}
 			/>
-			<section className="grid md:grid-cols-2 lg:grid-cols-3 grid-cols-1 gap-3 server-charts">
-				<LocalErrorBoundary title="CPU" resetKey={chartResetKey}>
-					<CpuChart
-						now={nezhaWsData.now}
-						data={server}
-						series={series}
-						period={selectedPeriod}
-						{...zoomControls}
-					/>
-				</LocalErrorBoundary>
-				{gpuStats.length >= 1 && gpuList.length === gpuStats.length
-					? gpuList.map((gpu, index) => (
-							<LocalErrorBoundary
-								title={`GPU: ${gpu}`}
-								resetKey={chartResetKey}
-								key={index}
-							>
-								<GpuChart
-									index={index}
-									id={server.id}
-									gpuStat={gpuStats[index]}
-									gpuName={gpu}
-									gpuMemory={gpuDetails[index]}
-									series={series}
-									period={selectedPeriod}
-									{...zoomControls}
-								/>
-							</LocalErrorBoundary>
-						))
-					: gpuStats.length > 0
-						? gpuStats.map((gpu, index) => (
+			<div ref={charts}>
+				<section className="grid md:grid-cols-2 lg:grid-cols-3 grid-cols-1 gap-3 server-charts">
+					<LocalErrorBoundary title="CPU" resetKey={chartResetKey}>
+						<CpuChart
+							now={nezhaWsData.now}
+							data={server}
+							series={series}
+							period={selectedPeriod}
+							{...zoomControls}
+						/>
+					</LocalErrorBoundary>
+					{gpuStats.length >= 1 && gpuList.length === gpuStats.length
+						? gpuList.map((gpu, index) => (
 								<LocalErrorBoundary
-									title={`GPU #${index + 1}`}
+									title={`GPU: ${gpu}`}
 									resetKey={chartResetKey}
 									key={index}
 								>
 									<GpuChart
 										index={index}
 										id={server.id}
-										gpuStat={gpu}
-										gpuName={`#${index + 1}`}
+										gpuStat={gpuStats[index]}
+										gpuName={gpu}
 										gpuMemory={gpuDetails[index]}
 										series={series}
 										period={selectedPeriod}
+										{...zoomControls}
 									/>
 								</LocalErrorBoundary>
 							))
-						: null}
-				<LocalErrorBoundary
-					title={t("serverDetailChart.mem")}
-					resetKey={chartResetKey}
-				>
-					<MemChart
-						now={nezhaWsData.now}
-						data={server}
-						series={series}
-						period={selectedPeriod}
-						{...zoomControls}
-					/>
-				</LocalErrorBoundary>
-				<LocalErrorBoundary
-					title={t("serverDetailChart.disk")}
-					resetKey={chartResetKey}
-				>
-					<DiskChart
-						now={nezhaWsData.now}
-						data={server}
-						series={series}
-						period={selectedPeriod}
-						{...zoomControls}
-					/>
-				</LocalErrorBoundary>
-				<LocalErrorBoundary
-					title={t("serverDetailChart.process")}
-					resetKey={chartResetKey}
-				>
-					<ProcessChart
-						now={nezhaWsData.now}
-						data={server}
-						series={series}
-						period={selectedPeriod}
-						{...zoomControls}
-					/>
-				</LocalErrorBoundary>
-				<LocalErrorBoundary
-					title={t("serverOverview.network")}
-					resetKey={chartResetKey}
-				>
-					<NetworkChart
-						now={nezhaWsData.now}
-						data={server}
-						series={series}
-						period={selectedPeriod}
-						{...zoomControls}
-					/>
-				</LocalErrorBoundary>
-				<LocalErrorBoundary title="TCP / UDP" resetKey={chartResetKey}>
-					<ConnectChart
-						now={nezhaWsData.now}
-						data={server}
-						series={series}
-						period={selectedPeriod}
-						{...zoomControls}
-					/>
-				</LocalErrorBoundary>
-			</section>
+						: gpuStats.length > 0
+							? gpuStats.map((gpu, index) => (
+									<LocalErrorBoundary
+										title={`GPU #${index + 1}`}
+										resetKey={chartResetKey}
+										key={index}
+									>
+										<GpuChart
+											index={index}
+											id={server.id}
+											gpuStat={gpu}
+											gpuName={`#${index + 1}`}
+											gpuMemory={gpuDetails[index]}
+											series={series}
+											period={selectedPeriod}
+										/>
+									</LocalErrorBoundary>
+								))
+							: null}
+					<LocalErrorBoundary
+						title={t("serverDetailChart.mem")}
+						resetKey={chartResetKey}
+					>
+						<MemChart
+							now={nezhaWsData.now}
+							data={server}
+							series={series}
+							period={selectedPeriod}
+							{...zoomControls}
+						/>
+					</LocalErrorBoundary>
+					<LocalErrorBoundary
+						title={t("serverDetailChart.disk")}
+						resetKey={chartResetKey}
+					>
+						<DiskChart
+							now={nezhaWsData.now}
+							data={server}
+							series={series}
+							period={selectedPeriod}
+							{...zoomControls}
+						/>
+					</LocalErrorBoundary>
+					<LocalErrorBoundary
+						title={t("serverDetailChart.process")}
+						resetKey={chartResetKey}
+					>
+						<ProcessChart
+							now={nezhaWsData.now}
+							data={server}
+							series={series}
+							period={selectedPeriod}
+							{...zoomControls}
+						/>
+					</LocalErrorBoundary>
+					<LocalErrorBoundary
+						title={t("serverOverview.network")}
+						resetKey={chartResetKey}
+					>
+						<NetworkChart
+							now={nezhaWsData.now}
+							data={server}
+							series={series}
+							period={selectedPeriod}
+							{...zoomControls}
+						/>
+					</LocalErrorBoundary>
+					<LocalErrorBoundary title="TCP / UDP" resetKey={chartResetKey}>
+						<ConnectChart
+							now={nezhaWsData.now}
+							data={server}
+							series={series}
+							period={selectedPeriod}
+							{...zoomControls}
+						/>
+					</LocalErrorBoundary>
+				</section>
+			</div>
 		</section>
 	);
 }

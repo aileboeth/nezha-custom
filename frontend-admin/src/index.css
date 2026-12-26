@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./motion.css";
 @plugin "tailwindcss-animate";
 
 @custom-variant dark (&:is(.dark *));

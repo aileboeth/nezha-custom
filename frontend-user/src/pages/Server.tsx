@@ -5,6 +5,7 @@ import HomeSkeleton from "@/components/loading/HomeSkeleton";
 import ServerOverview from "@/components/ServerOverview";
 import { ServiceTracker } from "@/components/ServiceTracker";
 import { useEntrance } from "@/features/motion/use-entrance";
+import { useSwap } from "@/features/motion/use-swap";
 import {
 	selectGroupServerIds,
 	selectGroupTabs,
@@ -116,6 +117,9 @@ export default function Servers({
 		[filter_bar.enabled, filteredServers, extraFilter, inspectionSummaries],
 	);
 
+	const list = useSwap(`${currentGroup}/${status}/${inline}`, {
+		cascade: "[data-server-id]",
+	});
 	const entering = useEntrance(Boolean(nezhaWsData) && !configurationLoading);
 
 	const currentBackendError = backendError || groupError || serviceError;
@@ -164,17 +168,23 @@ export default function Servers({
 				/>
 			)}
 			{hasServers && showMap === "1" && (
-				<GlobalMap now={nezhaWsData.now} serverList={nezhaWsData.servers} />
+				<div className="nz-swap">
+					<GlobalMap now={nezhaWsData.now} serverList={nezhaWsData.servers} />
+				</div>
 			)}
 			{hasServers && showServices === "1" && (
-				<ServiceTracker serverList={displayedServers} />
+				<div className="nz-swap">
+					<ServiceTracker serverList={displayedServers} />
+				</div>
 			)}
-			<ServerList
-				hasServers={hasServers}
-				filteredServers={displayedServers}
-				inline={inline}
-				now={nezhaWsData.now}
-			/>
+			<div ref={list}>
+				<ServerList
+					hasServers={hasServers}
+					filteredServers={displayedServers}
+					inline={inline}
+					now={nezhaWsData.now}
+				/>
+			</div>
 		</div>
 	);
 }

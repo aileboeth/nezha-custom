@@ -22,7 +22,12 @@ export default function NumericText({
 				const key = text.length - index;
 				return /\d/.test(char) ? (
 					<span key={key} aria-hidden="true" className="nz-digit">
-						<span style={{ transform: `translateY(${Number(char) * -10}%)` }}>
+						{/* Gives the slot the width of this digit: a 1 is narrower than an 8. */}
+						<span className="invisible">{char}</span>
+						<span
+							className="nz-reel"
+							style={{ transform: `translateY(${Number(char) * -10}%)` }}
+						>
 							{REEL}
 						</span>
 					</span>

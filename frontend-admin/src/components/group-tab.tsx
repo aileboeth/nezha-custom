@@ -10,10 +10,10 @@ export const GroupTab = ({ className }: { className?: string }) => {
         <Tabs defaultValue={location.pathname} className={className}>
             <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="/dashboard/server-group" asChild>
-                    <Link to="/dashboard/server-group">{t("Server")}</Link>
+                    <Link viewTransition to="/dashboard/server-group">{t("Server")}</Link>
                 </TabsTrigger>
                 <TabsTrigger value="/dashboard/notification-group" asChild>
-                    <Link to="/dashboard/notification-group">{t("Notification")}</Link>
+                    <Link viewTransition to="/dashboard/notification-group">{t("Notification")}</Link>
                 </TabsTrigger>
             </TabsList>
         </Tabs>

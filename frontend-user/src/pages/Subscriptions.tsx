@@ -10,6 +10,8 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useSwap } from "@/features/motion/use-swap";
+import { Segmented } from "@/features/panels/ToolPanel";
 import {
 	type Subscription,
 	type SubscriptionInput,
@@ -55,11 +57,11 @@ const HORIZON = 30;
 const RENEW_WINDOW = 8;
 const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
 const SCOPES = [
-	{ key: "all", label: "全部" },
-	{ key: "subscription", label: "订阅" },
-	{ key: "server", label: "服务器" },
+	["all", "全部"],
+	["subscription", "订阅"],
+	["server", "服务器"],
 ] as const;
-type Scope = (typeof SCOPES)[number]["key"];
+type Scope = (typeof SCOPES)[number][0];
 
 const urgency = (item: PayItem) =>
 	item.paused
@@ -352,6 +354,10 @@ export default function Subscriptions() {
 		DEFAULT_EXCHANGE_RATES,
 	);
 	const [scope, setScope] = useState<Scope>("all");
+	const list = useSwap(scope, {
+		order: SCOPES.map(([key]) => key),
+		cascade: "li[id]",
+	});
 	const [dialog, setDialog] = useState<DialogState | null>(null);
 	const [currency, setCurrency] = useState<CurrencyCode>(() => {
 		const saved = safeLocalStorage.getItem("fin_currency");
@@ -439,27 +445,15 @@ export default function Subscriptions() {
 
 	return (
 		<TooltipProvider delayDuration={80}>
-			<div className="mx-auto w-full max-w-5xl space-y-4">
+			<div className="nz-page mx-auto w-full max-w-5xl space-y-4">
 				<div className="flex flex-wrap items-center gap-3">
 					<h1 className="text-lg font-semibold">订阅与续费</h1>
-					<div className="flex rounded-full bg-muted p-1 text-sm">
-						{SCOPES.map(({ key, label }) => (
-							<button
-								key={key}
-								type="button"
-								aria-pressed={scope === key}
-								onClick={() => setScope(key)}
-								className={cn(
-									"rounded-full px-3 py-1 transition-colors",
-									scope === key
-										? "bg-card font-medium shadow-xs"
-										: "text-muted-foreground hover:text-foreground",
-								)}
-							>
-								{label}
-							</button>
-						))}
-					</div>
+					<Segmented
+						label="范围"
+						options={SCOPES}
+						value={scope}
+						onChange={setScope}
+					/>
 					<div className="flex-1" />
 					<select
 						aria-label="统计币种"
@@ -566,7 +560,7 @@ export default function Subscriptions() {
 							/>
 						</Card>
 
-						<Card className="overflow-hidden pb-2">
+						<Card ref={list} className="overflow-hidden pb-2">
 							{sections.map((section) => (
 								<section key={section.title}>
 									<h2 className="px-5 pt-5 pb-1 text-xs font-medium text-muted-foreground">

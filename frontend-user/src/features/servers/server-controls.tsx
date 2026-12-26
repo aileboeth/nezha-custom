@@ -8,9 +8,9 @@ import {
 } from "@heroicons/react/20/solid";
 import { Activity } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 import GroupSwitch from "@/components/GroupSwitch";
 import { SORT_TYPES, type SortContextType } from "@/context/sort-context";
+import { PageLink } from "@/features/motion/PageLink";
 import { TriNetworkPingSwitch } from "@/features/theme-custom/TriNetworkPing";
 import { cn } from "@/lib/utils";
 import type { useServerPreferences } from "./use-server-preferences";
@@ -56,9 +56,6 @@ export function ServerControls({
 								"inset-shadow-black/20 bg-blue-600 text-white dark:bg-blue-100 dark:text-blue-600":
 									showMap === "1",
 							},
-							{
-								"bg-opacity-70 dark:bg-opacity-70": customBackgroundImage,
-							},
 						)}
 					>
 						<MapIcon className="size-[13px]" />
@@ -73,30 +70,24 @@ export function ServerControls({
 									"inset-shadow-black/20 bg-blue-600 text-white dark:bg-blue-100 dark:text-blue-600":
 										showServices === "1",
 								},
-								{
-									"bg-opacity-70 dark:bg-opacity-70": customBackgroundImage,
-								},
 							)}
 						>
 							<ChartBarSquareIcon className="size-[13px]" />
 						</button>
 					)}
 					{hasServices && (
-						<Link
+						<PageLink
 							to="/latency"
 							title={t("latencyMatrix.title", "全节点延迟与稳定性总览")}
 							className={cn(
 								"inset-shadow-2xs inset-shadow-white/20 inline-flex h-[30px] shrink-0 items-center gap-1 rounded-[50px] bg-emerald-100 px-2.5 text-xs font-semibold text-emerald-700 transition-all hover:bg-emerald-600 hover:text-white sm:h-8 dark:bg-emerald-950/80 dark:text-emerald-300 dark:hover:bg-emerald-500 dark:hover:text-white",
-								{
-									"bg-opacity-75 dark:bg-opacity-75": customBackgroundImage,
-								},
 							)}
 						>
 							<Activity className="size-3.5 shrink-0" aria-hidden="true" />
 							<span className="hidden whitespace-nowrap sm:inline">
 								{t("latencyMatrix.navLabel", "延迟对比")}
 							</span>
-						</Link>
+						</PageLink>
 					)}
 					<button
 						type="button"
@@ -106,9 +97,6 @@ export function ServerControls({
 							{
 								"inset-shadow-black/20 bg-blue-600 text-white dark:bg-blue-100 dark:text-blue-600":
 									inline === "1",
-							},
-							{
-								"bg-opacity-70 dark:bg-opacity-70": customBackgroundImage,
 							},
 						)}
 					>

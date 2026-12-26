@@ -1,0 +1,276 @@
+/* ============================================================================
+ * Look and motion of the admin pages, the counterpart of motion.css in
+ * frontend-user. Everything runs once, in answer to something; nothing loops.
+ * ============================================================================ */
+
+:root {
+    --nz-spring-press: linear(
+        0, 0.091, 0.303, 0.553, 0.787, 0.97, 1.09, 1.15, 1.162, 1.143, 1.106, 1.065, 1.028, 1.001,
+        0.983, 0.975, 0.974, 0.978, 0.984, 0.991, 0.996, 1.001, 1.003, 1
+    );
+    --nz-spring-soft: linear(
+        0, 0.065, 0.211, 0.387, 0.559, 0.708, 0.827, 0.914, 0.974, 1.011, 1.03, 1.038, 1.038, 1.033,
+        1.027, 1.02, 1.014, 1.008, 1.005, 1.002, 1
+    );
+    --nz-spring-calm: linear(
+        0, 0.063, 0.199, 0.356, 0.504, 0.632, 0.736, 0.816, 0.876, 0.919, 0.949, 0.969, 0.983,
+        0.991, 0.996, 0.999, 1
+    );
+}
+
+@supports not (transition-timing-function: linear(0, 1)) {
+    :root {
+        --nz-spring-press: cubic-bezier(0.34, 1.4, 0.64, 1);
+        --nz-spring-soft: cubic-bezier(0.34, 1.2, 0.64, 1);
+        --nz-spring-calm: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+/* The wallpaper 花影 of the public page as plain gradients: always this one and
+ * always still, whatever wallpaper the public page has. */
+html {
+    background: hsl(330 60% 97%);
+}
+
+html.dark {
+    background: hsl(300 14% 8%);
+}
+
+body {
+    background: none;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+        radial-gradient(38vmax 38vmax at 82% 18%, rgb(255 159 184 / 0.42), transparent),
+        radial-gradient(42vmax 42vmax at 12% 90%, rgb(169 155 255 / 0.4), transparent),
+        radial-gradient(34vmax 34vmax at 62% 98%, rgb(255 199 154 / 0.42), transparent),
+        linear-gradient(135deg, #fdf3f6, #f7e8f2 50%, #e4e8fb);
+}
+
+.dark body::before {
+    background:
+        radial-gradient(38vmax 38vmax at 82% 18%, rgb(255 120 160 / 0.16), transparent),
+        radial-gradient(42vmax 42vmax at 12% 90%, rgb(140 120 255 / 0.17), transparent),
+        radial-gradient(34vmax 34vmax at 62% 98%, rgb(255 170 110 / 0.1), transparent),
+        linear-gradient(135deg, #17111a, #141019 50%, #10111b);
+}
+
+.nz-glass {
+    background: hsl(var(--card) / 0.72);
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+}
+
+.nz-header {
+    background: hsl(var(--card) / 0.42);
+}
+
+/* Links and buttons on the pink ground need more contrast than on white. */
+html:root {
+    --muted-foreground: 0 0% 38%;
+}
+
+html.dark {
+    --muted-foreground: 0 0% 68%;
+}
+
+.nz-page {
+    view-transition-name: nz-page;
+}
+
+.nz-footer {
+    view-transition-name: nz-footer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* From and to the public page, which is a separate application. */
+    @view-transition {
+        navigation: auto;
+    }
+
+    ::view-transition-group(root) {
+        animation-duration: 0.35s;
+    }
+
+    ::view-transition-old(nz-page) {
+        animation: nz-leave 0.12s ease-out both;
+        mix-blend-mode: normal;
+    }
+
+    ::view-transition-new(nz-page) {
+        animation: nz-arrive 0.42s var(--nz-spring-calm) 0.09s both;
+        mix-blend-mode: normal;
+    }
+
+    .nz-subtab {
+        view-transition-name: nz-subtab;
+    }
+
+    ::view-transition-group(nz-subtab) {
+        animation-duration: 0.45s;
+        animation-timing-function: var(--nz-spring-soft);
+    }
+
+    html[data-reveal]::view-transition-old(root),
+    html[data-reveal]::view-transition-new(root) {
+        animation: none;
+        mix-blend-mode: normal;
+    }
+
+    /* The page is part of the root while the theme opens as one circle. */
+    html[data-reveal] .nz-page,
+    html[data-reveal] .nz-footer,
+    html[data-reveal] .nz-subtab {
+        view-transition-name: none;
+    }
+
+    /* First look */
+    .nz-header {
+        animation: nz-drop 0.6s var(--nz-spring-calm);
+    }
+
+    .nz-page {
+        animation: nz-arrive 0.6s var(--nz-spring-calm) 0.08s backwards;
+    }
+
+    /* Buttons give way and spring back a little too far */
+    button:not(:disabled),
+    a.nz-button {
+        transition:
+            scale 0.5s var(--nz-spring-press),
+            translate 0.4s var(--nz-spring-soft),
+            transform 0.4s var(--nz-spring-soft),
+            color 0.15s ease,
+            background-color 0.15s ease,
+            border-color 0.15s ease,
+            box-shadow 0.2s ease,
+            opacity 0.15s ease;
+    }
+
+    button:not(:disabled):active,
+    a.nz-button:active {
+        scale: 0.94;
+        transition-duration: 0.09s;
+    }
+
+    /* Rows follow one another; a long table does not keep anyone waiting. */
+    .nz-table tbody > tr {
+        animation: nz-row 0.5s var(--nz-spring-soft) backwards;
+        animation-delay: 0.5s;
+    }
+
+    .nz-table tbody > tr:nth-child(1) {
+        animation-delay: 0.06s;
+    }
+    .nz-table tbody > tr:nth-child(2) {
+        animation-delay: 0.1s;
+    }
+    .nz-table tbody > tr:nth-child(3) {
+        animation-delay: 0.14s;
+    }
+    .nz-table tbody > tr:nth-child(4) {
+        animation-delay: 0.18s;
+    }
+    .nz-table tbody > tr:nth-child(5) {
+        animation-delay: 0.22s;
+    }
+    .nz-table tbody > tr:nth-child(6) {
+        animation-delay: 0.26s;
+    }
+    .nz-table tbody > tr:nth-child(7) {
+        animation-delay: 0.3s;
+    }
+    .nz-table tbody > tr:nth-child(8) {
+        animation-delay: 0.34s;
+    }
+    .nz-table tbody > tr:nth-child(9) {
+        animation-delay: 0.38s;
+    }
+    .nz-table tbody > tr:nth-child(10) {
+        animation-delay: 0.42s;
+    }
+
+    /* Menus and popovers grow out of their button */
+    [data-radix-popper-content-wrapper] > [data-state="open"] {
+        transform-origin: var(--radix-popper-transform-origin);
+        animation: nz-pop 0.36s var(--nz-spring-soft);
+    }
+
+    [data-radix-popper-content-wrapper] > [data-state="closed"] {
+        transform-origin: var(--radix-popper-transform-origin);
+        animation: nz-pop-out 0.13s ease-in forwards;
+    }
+
+    .nz-dialog[data-state="open"] {
+        animation: nz-dialog-in 0.45s var(--nz-spring-soft);
+    }
+
+    .nz-dialog[data-state="closed"] {
+        animation: nz-pop-out 0.16s ease-in forwards;
+    }
+
+    [role="tabpanel"][data-state="active"] {
+        animation: nz-arrive 0.42s var(--nz-spring-calm);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none;
+    }
+}
+
+@keyframes nz-leave {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes nz-arrive {
+    from {
+        opacity: 0;
+        translate: 0 18px;
+    }
+}
+
+@keyframes nz-drop {
+    from {
+        opacity: 0;
+        translate: 0 -14px;
+    }
+}
+
+@keyframes nz-row {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+@keyframes nz-pop {
+    from {
+        opacity: 0;
+        scale: 0.86;
+    }
+}
+
+@keyframes nz-pop-out {
+    to {
+        opacity: 0;
+        scale: 0.94;
+    }
+}
+
+@keyframes nz-dialog-in {
+    from {
+        opacity: 0;
+        scale: 0.9;
+    }
+}

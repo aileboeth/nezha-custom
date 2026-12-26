@@ -22,6 +22,17 @@ interface Props<P extends object> {
 // failed module requests until the document is reloaded.
 const loadedComponents = new WeakMap<() => Promise<unknown>, unknown>();
 
+/** Loads a page ahead of time, so that opening it shows no placeholder. */
+export async function preloadComponent(
+	load: () => Promise<{ default: unknown }>,
+) {
+	try {
+		loadedComponents.set(load, (await load()).default);
+	} catch {
+		// Opening the page tries again and shows the error.
+	}
+}
+
 function createContent<P extends object>(
 	load: Props<P>["load"],
 	getPreloaded: Props<P>["getPreloaded"],

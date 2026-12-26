@@ -3,7 +3,7 @@ import { HTMLAttributes, TdHTMLAttributes, ThHTMLAttributes, forwardRef } from "
 
 const Table = forwardRef<HTMLTableElement, HTMLAttributes<HTMLTableElement>>(
     ({ className, ...props }, ref) => (
-        <div className="relative w-full overflow-auto">
+        <div className="nz-glass nz-table relative w-full overflow-auto rounded-lg">
             <table
                 ref={ref}
                 className={cn("w-full caption-bottom text-sm", className)}
