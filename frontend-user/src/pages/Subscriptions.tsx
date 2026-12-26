@@ -1,7 +1,6 @@
 import { Check, ExternalLink, Pencil, Plus, Repeat2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import ServerFlag from "@/components/ServerFlag";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,6 +17,7 @@ import {
 	useSubscriptions,
 } from "@/features/subscriptions/api";
 import { BRANDS, BrandIcon } from "@/features/subscriptions/brands";
+import { ItemIcon } from "@/features/subscriptions/ItemIcon";
 import {
 	addDays,
 	buildPayItems,
@@ -74,26 +74,6 @@ const shortDate = (iso: string) => {
 	const [, m, d] = iso.split("-").map(Number);
 	return `${m}月${d}日`;
 };
-
-function ItemIcon({ item, small }: { item: PayItem; small?: boolean }) {
-	return (
-		<span
-			className={cn(
-				"flex shrink-0 items-center justify-center bg-card ring-1 ring-border",
-				small ? "size-7 rounded-lg" : "size-10 rounded-xl",
-			)}
-		>
-			{item.kind === "server" ? (
-				<ServerFlag
-					country_code={item.country}
-					className={small ? "text-sm" : "text-lg"}
-				/>
-			) : (
-				<BrandIcon icon={item.icon} className={small ? "size-4" : "size-5"} />
-			)}
-		</span>
-	);
-}
 
 function Stat({
 	label,

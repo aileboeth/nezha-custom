@@ -146,6 +146,31 @@ export function chargesWithin(items: PayItem[], days: number): Charge[] {
 	return charges.sort((a, b) => a.day - b.day);
 }
 
+export interface Occurrence {
+	item: PayItem;
+	date: string;
+	/** False for the next payment, true for the ones expected after it. */
+	projected: boolean;
+}
+
+/** Every payment due from `from` to `to`, both included. */
+export function occurrences(
+	items: PayItem[],
+	from: string,
+	to: string,
+): Occurrence[] {
+	const found: Occurrence[] = [];
+	for (const item of items) {
+		if (item.paused) continue;
+		for (let step = 0; step < 240; step += 1) {
+			const date = addMonths(item.nextDate, step * CYCLE_MONTHS[item.cycle]);
+			if (date > to) break;
+			if (date >= from) found.push({ item, date, projected: step > 0 });
+		}
+	}
+	return found.sort((a, b) => a.date.localeCompare(b.date));
+}
+
 export function summarize(
 	items: PayItem[],
 	rates: Record<string, number>,

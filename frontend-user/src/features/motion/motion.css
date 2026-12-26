@@ -73,6 +73,7 @@
 		0.999,
 		1
 	);
+	--nz-accent: 217 91% 58%;
 	--nz-light: 217 91% 60%;
 	--nz-light-strength: 0.07;
 }
@@ -152,8 +153,111 @@
 	opacity: 1;
 }
 
-/* Bottom sheets on phones */
-.nz-sheet-grip {
+/* Dock tools */
+dialog.nz-custom-modal {
+	outline: none;
+}
+
+dialog.nz-panel {
+	border-color: hsl(var(--foreground) / 0.08);
+	background-color: hsl(var(--card));
+}
+
+dialog.nz-panel::backdrop {
+	background-color: rgb(0 0 0 / 0.28);
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+
+@media (min-width: 641px) {
+	dialog.nz-panel {
+		border-radius: 24px;
+		box-shadow: 0 24px 70px -12px rgb(0 0 0 / 0.32);
+	}
+
+	dialog.nz-panel-side {
+		width: 420px;
+		max-height: min(700px, calc(100dvh - 48px));
+		margin: auto 84px auto auto;
+	}
+
+	dialog.nz-panel-steady {
+		height: min(700px, calc(100dvh - 48px));
+	}
+
+	/* The dock can be on the other side. */
+	body:has(.nz-mac-dock.pos-left) dialog.nz-panel-side {
+		margin: auto auto auto 84px;
+	}
+
+	dialog.nz-panel-side::backdrop {
+		background-color: rgb(0 0 0 / 0.12);
+	}
+
+	dialog.nz-panel-wide {
+		width: min(960px, 100vw - 48px);
+		max-width: none;
+	}
+}
+
+.nz-share {
+	background: hsl(var(--nz-accent) / var(--o, 1));
+	transition: opacity 0.2s ease;
+}
+
+.nz-share[data-dim] {
+	opacity: 0.25;
+}
+
+.nz-share-row {
+	transition: background-color 0.2s ease;
+}
+
+.nz-share-row[data-active] {
+	background: hsl(var(--nz-accent) / 0.09);
+}
+
+.nz-bar {
+	background: hsl(var(--foreground) / 0.1);
+}
+
+.nz-bar[data-selected] {
+	background: hsl(var(--nz-accent));
+}
+
+.nz-track-used {
+	background: hsl(var(--nz-accent));
+}
+
+.nz-track-expected {
+	background: hsl(var(--nz-accent) / 0.25);
+}
+
+[data-risky] .nz-track-used {
+	background: hsl(0 72% 55%);
+}
+
+[data-risky] .nz-track-expected {
+	background: hsl(0 72% 55% / 0.3);
+}
+
+.nz-gauge {
+	stroke: hsl(var(--nz-accent));
+}
+
+.nz-gauge[data-risky] {
+	stroke: hsl(0 72% 55%);
+}
+
+.nz-fold {
+	grid-template-rows: 0fr;
+}
+
+.nz-fold[data-open] {
+	grid-template-rows: 1fr;
+}
+
+/* Bottom sheets on phones */ .nz-sheet-grip {
 	display: none;
 }
 
@@ -280,12 +384,64 @@
 		animation: nz-dialog-in 0.45s var(--nz-spring-calm);
 	}
 
+	/* Grows out of the dock button; the content follows a moment later. */
+	dialog.nz-panel[open] {
+		animation: nz-panel-in 0.55s var(--nz-spring-calm);
+	}
+
+	.nz-cascade {
+		animation: nz-rise 0.6s var(--nz-spring-soft) backwards;
+		animation-delay: calc(var(--i, 0) * 32ms + 60ms);
+	}
+
+	.nz-swap,
+	.nz-slide {
+		animation: nz-slide 0.4s var(--nz-spring-calm);
+	}
+
+	.nz-thumb {
+		transition: translate 0.5s var(--nz-spring-soft);
+	}
+
+	.nz-share {
+		transform-origin: left;
+		transition:
+			opacity 0.2s ease,
+			flex-grow 0.6s var(--nz-spring-calm);
+		animation: nz-grow-x 0.7s var(--nz-spring-soft) backwards;
+		animation-delay: calc(var(--i, 0) * 35ms + 120ms);
+	}
+
+	.nz-bar {
+		transform-origin: bottom;
+		transition:
+			height 0.6s var(--nz-spring-soft),
+			background-color 0.18s ease;
+		animation: nz-grow-y 0.7s var(--nz-spring-soft) backwards;
+		animation-delay: calc(var(--i, 0) * 28ms + 80ms);
+	}
+
+	.nz-track-used,
+	.nz-track-expected {
+		transform-origin: left;
+		animation: nz-grow-x 0.9s var(--nz-spring-calm) 0.2s backwards;
+	}
+
+	.nz-gauge {
+		transition: stroke-dasharray 0.8s var(--nz-spring-calm);
+		animation: nz-gauge 1s var(--nz-spring-calm) 0.12s backwards;
+	}
+
+	.nz-fold {
+		transition: grid-template-rows 0.4s var(--nz-spring-calm);
+	}
 	dialog.nz-custom-modal[open]::backdrop {
 		animation: nz-fade 0.25s ease;
 	}
 
 	@media (max-width: 640px) {
-		dialog.nz-custom-modal[open] {
+		dialog.nz-custom-modal[open],
+		dialog.nz-panel[open] {
 			animation-name: nz-sheet-in;
 		}
 	}
@@ -428,6 +584,42 @@
 @keyframes nz-leave {
 	to {
 		opacity: 0;
+	}
+}
+
+@keyframes nz-panel-in {
+	from {
+		opacity: 0;
+		scale: 0.16;
+		border-radius: 120px;
+	}
+	35% {
+		opacity: 1;
+	}
+}
+
+@keyframes nz-slide {
+	from {
+		opacity: 0;
+		translate: var(--from, 0) 0;
+	}
+}
+
+@keyframes nz-grow-x {
+	from {
+		transform: scaleX(0);
+	}
+}
+
+@keyframes nz-grow-y {
+	from {
+		transform: scaleY(0);
+	}
+}
+
+@keyframes nz-gauge {
+	from {
+		stroke-dasharray: 0 200;
 	}
 }
 

@@ -9,8 +9,10 @@ import { ExpiryAlertToasts } from "./ExpiryAlertToasts";
 import { useThemeConfig } from "./theme-config";
 import { WelcomeBubble } from "./WelcomeBubble";
 
-const LazyFinanceWidget = lazy(() =>
-	import("./FinanceWidget").then((m) => ({ default: m.FinanceWidget })),
+const LazyFinancePanel = lazy(() =>
+	import("@/features/panels/FinancePanel").then((m) => ({
+		default: m.FinancePanel,
+	})),
 );
 const LazyTradeCalculatorModal = lazy(() =>
 	import("./TradeCalculatorModal").then((m) => ({
@@ -20,14 +22,14 @@ const LazyTradeCalculatorModal = lazy(() =>
 const LazyEarthGlobeModal = lazy(() =>
 	import("./EarthGlobeModal").then((m) => ({ default: m.EarthGlobeModal })),
 );
-const LazyTrafficAnalyticsPanel = lazy(() =>
-	import("./TrafficAnalyticsPanel").then((m) => ({
-		default: m.TrafficAnalyticsPanel,
+const LazyTrafficPanel = lazy(() =>
+	import("@/features/panels/TrafficPanel").then((m) => ({
+		default: m.TrafficPanel,
 	})),
 );
-const LazyRenewalCalendarModal = lazy(() =>
-	import("./RenewalCalendarModal").then((m) => ({
-		default: m.RenewalCalendarModal,
+const LazyCalendarPanel = lazy(() =>
+	import("@/features/panels/CalendarPanel").then((m) => ({
+		default: m.CalendarPanel,
 	})),
 );
 
@@ -35,7 +37,7 @@ type ActiveTool = null | "finance" | "trade" | "earth" | "traffic" | "calendar";
 
 const MemoWelcomeBubble = memo(WelcomeBubble);
 
-/** Servers plus subscriptions, for the tools that deal with money and due dates. */
+/** Servers plus subscriptions, for the alerts about due dates. */
 function useBillingServers(servers: NezhaServer[]) {
 	const { data } = useSubscriptions();
 	const extra = useMemo(
@@ -71,19 +73,21 @@ function ExpiryAlertSubscriber({ onDone }: { onDone: () => void }) {
  */
 function ActiveToolRenderer({
 	activeTool,
+	origin,
 	onClose,
 }: {
 	activeTool: Exclude<ActiveTool, null>;
+	origin?: DOMRect;
 	onClose: () => void;
 }) {
 	const { lastData } = useWebSocketContext();
 	const servers = lastData?.servers ?? [];
-	const billing = useBillingServers(servers);
+	const panel = { open: true, onClose, origin };
 
 	return (
 		<Suspense fallback={null}>
 			{activeTool === "finance" && (
-				<LazyFinanceWidget open onClose={onClose} servers={billing} />
+				<LazyFinancePanel {...panel} servers={servers} />
 			)}
 			{activeTool === "trade" && (
 				<LazyTradeCalculatorModal open onClose={onClose} servers={servers} />
@@ -92,10 +96,10 @@ function ActiveToolRenderer({
 				<LazyEarthGlobeModal open onClose={onClose} servers={servers} />
 			)}
 			{activeTool === "traffic" && (
-				<LazyTrafficAnalyticsPanel open onClose={onClose} servers={servers} />
+				<LazyTrafficPanel {...panel} servers={servers} />
 			)}
 			{activeTool === "calendar" && (
-				<LazyRenewalCalendarModal open onClose={onClose} servers={billing} />
+				<LazyCalendarPanel {...panel} servers={servers} />
 			)}
 		</Suspense>
 	);
@@ -107,9 +111,14 @@ export function ThemeCustomOverlay() {
 	const { isAuthenticated } = useLoginUser();
 	const [activeTool, setActiveTool] = useState<ActiveTool>(null);
 
-	const toggleTool = useCallback((tool: Exclude<ActiveTool, null>) => {
-		setActiveTool((prev) => (prev === tool ? null : tool));
-	}, []);
+	const [origin, setOrigin] = useState<DOMRect>();
+	const toggleTool = useCallback(
+		(tool: Exclude<ActiveTool, null>, button: HTMLElement) => {
+			setOrigin(button.getBoundingClientRect());
+			setActiveTool((prev) => (prev === tool ? null : tool));
+		},
+		[],
+	);
 
 	const closeTool = useCallback(() => {
 		setActiveTool(null);
@@ -121,7 +130,7 @@ export function ThemeCustomOverlay() {
 				isAuthenticated &&
 					themeConfig.finance_widget.enabled && {
 						key: "finance" as const,
-						title: "资产统计",
+						title: "资产与账单",
 						icon: <Wallet className="h-[19px] w-[19px]" />,
 					},
 				isAuthenticated &&
@@ -137,13 +146,13 @@ export function ThemeCustomOverlay() {
 				},
 				themeConfig.traffic_stats.enabled && {
 					key: "traffic" as const,
-					title: "全维度流量透视",
+					title: "流量",
 					icon: <BarChart3 className="h-[19px] w-[19px]" />,
 				},
 				isAuthenticated &&
 					themeConfig.renewal_calendar.enabled && {
 						key: "calendar" as const,
-						title: "资产续费日程表",
+						title: "续费日历",
 						icon: <Calendar className="h-[19px] w-[19px]" />,
 					},
 			].filter(Boolean) as Array<{
@@ -183,7 +192,7 @@ export function ThemeCustomOverlay() {
 							title={tool.title}
 							aria-label={tool.title}
 							aria-pressed={activeTool === tool.key}
-							onClick={() => toggleTool(tool.key)}
+							onClick={(event) => toggleTool(tool.key, event.currentTarget)}
 							className={`nz-dock-btn ${activeTool === tool.key ? "is-active" : ""}`}
 						>
 							{tool.icon}
@@ -194,7 +203,11 @@ export function ThemeCustomOverlay() {
 
 			{/* Lazy-loaded & conditionally mounted active tool */}
 			{activeTool && (
-				<ActiveToolRenderer activeTool={activeTool} onClose={closeTool} />
+				<ActiveToolRenderer
+					activeTool={activeTool}
+					origin={origin}
+					onClose={closeTool}
+				/>
 			)}
 		</>
 	);
