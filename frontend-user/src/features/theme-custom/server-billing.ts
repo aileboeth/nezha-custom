@@ -339,14 +339,6 @@ export function formatFileSizeParts(bytes: number): {
 	};
 }
 
-export function formatGB(gb: number): string {
-	if (!Number.isFinite(gb) || gb <= 0) return "0 GB";
-	if (gb >= 1024 * 1024) return `${(gb / (1024 * 1024)).toFixed(2)} PB`;
-	if (gb >= 1024) return `${(gb / 1024).toFixed(2)} TB`;
-	if (gb >= 1) return `${gb.toFixed(2)} GB`;
-	return `${(gb * 1024).toFixed(2)} MB`;
-}
-
 export function getTrafficGradientColor(percentage: number): string {
 	const p = Math.min(Math.max(Number(percentage) || 0, 0), 100);
 	const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

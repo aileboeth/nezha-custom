@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -53,6 +54,25 @@ func wallpaperPart(id string) string {
 	return filepath.Join(wallpaperDir(), id+".part")
 }
 
+// isPublishedWallpaper accepts only the very URLs the page uses. Any other query
+// would be a new entry for the caches in front, and each of those costs this
+// host the transfer of a whole video.
+func isPublishedWallpaper(slot, ext, uri string) bool {
+	appearance := singleton.Conf.SettingsSnapshot().ThemeConfig.Appearance
+	published := appearance.BackgroundImage
+	if slot == "mobile" {
+		published = appearance.MobileBackgroundImage
+	}
+	if ext == "" {
+		return uri == published
+	}
+	parsed, err := url.Parse(published)
+	if err != nil || parsed.Query().Get("video") != ext {
+		return false
+	}
+	return uri == parsed.Path+"."+ext+"?v="+parsed.Query().Get("v")
+}
+
 // Get an uploaded wallpaper
 // @Summary Get an uploaded wallpaper
 // @Tags common
@@ -61,7 +81,7 @@ func wallpaperPart(id string) string {
 func getWallpaper(c *gin.Context) {
 	name := c.Param("file")
 	match := wallpaperFile.FindStringSubmatch(name)
-	if match == nil {
+	if match == nil || !isPublishedWallpaper(match[1], match[2], c.Request.URL.RequestURI()) {
 		c.JSON(http.StatusNotFound, newErrorResponse(errors.New("no such wallpaper")))
 		return
 	}

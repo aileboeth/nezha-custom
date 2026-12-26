@@ -7,9 +7,10 @@ import { videoOf } from "./wallpaper";
 function useMotionAllowed() {
 	const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
 	const { connection } = navigator as Navigator & {
-		connection?: { saveData?: boolean };
+		connection?: { saveData?: boolean; effectiveType?: string };
 	};
-	return !reduced && !connection?.saveData;
+	const slow = /2g|3g/.test(connection?.effectiveType ?? "");
+	return !reduced && !connection?.saveData && !slow;
 }
 
 function Video({ src }: { src: string }) {

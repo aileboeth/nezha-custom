@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -25,7 +26,7 @@ func TestWallpaper(t *testing.T) {
 	singleton.Conf = conf
 
 	r := gin.New()
-	r.GET("/wallpaper/:file", getWallpaper)
+	r.GET("/api/v1/wallpaper/:file", getWallpaper)
 	r.POST("/set", commonHandler(setWallpaper))
 	r.POST("/part", commonHandler(uploadWallpaperPart))
 	send := func(method, path, body string, headers ...string) *httptest.ResponseRecorder {
@@ -76,19 +77,27 @@ func TestWallpaper(t *testing.T) {
 	require.True(t, set(`{"slot":"desktop","image":"`+a+`","video":"`+b+`","tone":"dark"}`))
 	require.Regexp(t, `^/api/v1/wallpaper/desktop\?v=\d+&tone=dark&video=mp4$`, theme().BackgroundImage)
 	require.Equal(t, "/wallpapers/b.svg", theme().MobileBackgroundImage)
-	still := send(http.MethodGet, "/wallpaper/desktop", "")
+	published := theme().BackgroundImage
+	still := send(http.MethodGet, published, "")
 	require.Equal(t, png, still.Body.String())
 	require.Equal(t, "image/png", still.Header().Get("Content-Type"))
-	video := send(http.MethodGet, "/wallpaper/desktop.mp4", "", "Range", "bytes=4-7")
+	videoURL := strings.Replace(strings.Split(published, "&")[0], "desktop?", "desktop.mp4?", 1)
+	video := send(http.MethodGet, videoURL, "", "Range", "bytes=4-7")
 	require.Equal(t, http.StatusPartialContent, video.Code)
 	require.Equal(t, "ftyp", video.Body.String())
 	require.Equal(t, "video/mp4", video.Header().Get("Content-Type"))
-	require.Equal(t, http.StatusNotFound, send(http.MethodGet, "/wallpaper/"+bad+".part", "").Code)
+	require.Equal(t, http.StatusNotFound, send(http.MethodGet, "/api/v1/wallpaper/"+bad+".part", "").Code)
+	// Variations would get past the cache in front of the dashboard.
+	for _, other := range []string{videoURL + "1", videoURL + "&x=1", published + "&x=1", "/api/v1/wallpaper/desktop.mp4", "/api/v1/wallpaper/desktop"} {
+		require.Equal(t, http.StatusNotFound, send(http.MethodGet, other, "").Code, other)
+	}
 
 	// Replacing it frees the files.
 	require.True(t, set(`{"slot":"desktop","url":""}`))
-	require.Equal(t, http.StatusNotFound, send(http.MethodGet, "/wallpaper/desktop", "").Code)
-	require.Equal(t, http.StatusNotFound, send(http.MethodGet, "/wallpaper/desktop.mp4", "").Code)
+	require.Equal(t, http.StatusNotFound, send(http.MethodGet, published, "").Code)
+	require.Equal(t, http.StatusNotFound, send(http.MethodGet, videoURL, "").Code)
+	_, err := os.Stat(filepath.Join(wallpaperDir(), "desktop.mp4"))
+	require.ErrorIs(t, err, os.ErrNotExist)
 }
 func TestRedactInspectionKeepsCacheIntact(t *testing.T) {
 	original := &model.ServerInspectionPayload{

@@ -91,7 +91,7 @@ export default function GroupSwitch({
 				className={cn(
 					"relative flex w-max items-center gap-0.5 rounded-[50px] bg-stone-100 p-[3px] sm:gap-1 dark:bg-stone-800",
 					{
-						"bg-stone-100/70 dark:bg-stone-800/70": customBackgroundImage,
+						"bg-stone-100/90 dark:bg-stone-800/90": customBackgroundImage,
 					},
 				)}
 			>
@@ -123,7 +123,7 @@ export default function GroupSwitch({
 							"nz-press relative cursor-pointer rounded-3xl px-2.5 py-1.5 text-xs font-semibold hover:text-stone-950 sm:px-3 sm:py-2 sm:text-[13px] hover:dark:text-stone-50",
 							currentTab === tab
 								? "text-black dark:text-white"
-								: "text-stone-400 dark:text-stone-500",
+								: "text-stone-500 dark:text-stone-300",
 						)}
 					>
 						<div className="relative z-20 flex items-center gap-1">

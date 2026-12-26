@@ -43,7 +43,7 @@ export function PeriodSelector({
 			<div className="scrollbar-hidden mb-3 max-w-full overflow-x-auto touch-pan-x sm:-mt-5 -mt-2">
 				<div
 					ref={containerRef}
-					className="relative flex w-max flex-nowrap gap-0.5 rounded-full border border-border/60 bg-muted p-0.5 dark:border-border dark:bg-muted/40"
+					className="relative flex w-max flex-nowrap gap-0.5 rounded-full border border-border/60 bg-muted p-0.5 dark:border-border"
 				>
 					{indicator && (
 						<div
@@ -85,7 +85,7 @@ export function PeriodSelector({
 									selectedPeriod === period.value
 										? "text-foreground"
 										: "text-muted-foreground hover:text-foreground",
-									isLocked && "cursor-not-allowed opacity-40 grayscale",
+									isLocked && "cursor-not-allowed opacity-55 grayscale",
 								)}
 							>
 								<div className="relative z-20 flex items-center gap-1.5">
