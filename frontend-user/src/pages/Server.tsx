@@ -4,6 +4,7 @@ import GlobalMap from "@/components/GlobalMap";
 import HomeSkeleton from "@/components/loading/HomeSkeleton";
 import ServerOverview from "@/components/ServerOverview";
 import { ServiceTracker } from "@/components/ServiceTracker";
+import { useEntrance } from "@/features/motion/use-entrance";
 import {
 	selectGroupServerIds,
 	selectGroupTabs,
@@ -16,8 +17,8 @@ import { useServerPreferences } from "@/features/servers/use-server-preferences"
 import {
 	applyExtraServerFilters,
 	INITIAL_EXTRA_FILTER,
-	ServerFilterExtras,
 	type ServerExtraFilterState,
+	ServerFilterExtras,
 	useInspectionSummaries,
 } from "@/features/theme-custom/ServerFilterExtras";
 import { useThemeConfig } from "@/features/theme-custom/theme-config";
@@ -26,6 +27,7 @@ import { useStatus } from "@/hooks/use-status";
 import { useWebSocketContext } from "@/hooks/use-websocket-context";
 import { fetchServerGroup, fetchService } from "@/lib/nezha-api";
 import { useRuntimeConfig } from "@/lib/runtime-config";
+import { cn } from "@/lib/utils";
 
 export default function Servers({
 	backendError,
@@ -114,6 +116,8 @@ export default function Servers({
 		[filter_bar.enabled, filteredServers, extraFilter, inspectionSummaries],
 	);
 
+	const entering = useEntrance(Boolean(nezhaWsData) && !configurationLoading);
+
 	const currentBackendError = backendError || groupError || serviceError;
 
 	if (!nezhaWsData && currentBackendError) {
@@ -127,7 +131,12 @@ export default function Servers({
 	const hasServers = nezhaWsData.servers.length > 0;
 
 	return (
-		<div className="mx-auto w-full max-w-6xl px-0">
+		<div
+			className={cn(
+				"nz-page mx-auto w-full max-w-5xl px-0",
+				entering && "nz-enter",
+			)}
+		>
 			<ServerOverview
 				total={totalServers}
 				online={onlineServers}

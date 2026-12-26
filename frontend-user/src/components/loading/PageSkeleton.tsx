@@ -6,7 +6,7 @@ export default function PageSkeleton() {
 		<div
 			role="status"
 			aria-busy="true"
-			className="mx-auto w-full max-w-6xl space-y-4"
+			className="mx-auto w-full max-w-5xl space-y-4"
 		>
 			<Skeleton className="h-9 w-56 rounded-full" />
 			<Skeleton className="h-24 rounded-lg" />

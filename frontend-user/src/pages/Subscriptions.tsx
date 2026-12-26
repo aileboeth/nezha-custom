@@ -423,7 +423,7 @@ export default function Subscriptions() {
 
 	if (authStatus === "anonymous") {
 		return (
-			<div className="mx-auto w-full max-w-6xl py-20 text-center">
+			<div className="mx-auto w-full max-w-5xl py-20 text-center">
 				<p className="text-sm text-muted-foreground">登录后才能查看订阅</p>
 				<Button asChild size="sm" className="mt-4">
 					<a href="/dashboard">去登录</a>
@@ -459,7 +459,7 @@ export default function Subscriptions() {
 
 	return (
 		<TooltipProvider delayDuration={80}>
-			<div className="mx-auto w-full max-w-6xl space-y-4">
+			<div className="mx-auto w-full max-w-5xl space-y-4">
 				<div className="flex flex-wrap items-center gap-3">
 					<h1 className="text-lg font-semibold">订阅与续费</h1>
 					<div className="flex rounded-full bg-muted p-1 text-sm">

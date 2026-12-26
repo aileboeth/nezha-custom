@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { type MouseEvent, memo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { CardUptimeBar } from "@/components/CardUptimeBar";
@@ -10,6 +10,7 @@ import {
 	GetOsName,
 	MageMicrosoftWindows,
 } from "@/lib/logo-class";
+import { serverPanel, transitionTo } from "@/features/motion/page-transition";
 import { saveMainPageScrollPosition } from "@/lib/navigation";
 import { useRuntimeConfig } from "@/lib/runtime-config";
 import { preloadServerDetail } from "@/lib/server-detail-preload";
@@ -45,9 +46,13 @@ function ServerCardInline({
 		public_note,
 	} = formatNezhaInfo(now, serverInfo);
 
-	const cardClick = () => {
+	const cardClick = (event: MouseEvent<HTMLElement>) => {
 		saveMainPageScrollPosition();
-		navigate(`/server/${serverInfo.id}`);
+		transitionTo(
+			() => navigate(`/server/${serverInfo.id}`),
+			event.currentTarget,
+			serverPanel,
+		);
 	};
 
 	const showFlag = true;

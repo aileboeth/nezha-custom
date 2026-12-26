@@ -1,10 +1,13 @@
 import {
 	createContext,
 	type ReactNode,
+	useCallback,
 	useContext,
 	useEffect,
 	useMemo,
+	useState,
 } from "react";
+import { safeLocalStorage } from "@/lib/storage";
 
 export interface ThemeLink {
 	name: string;
@@ -393,11 +396,17 @@ export const FONT_PRESETS: Record<
 
 interface ThemeCustomContextValue {
 	themeConfig: ThemeConfig;
+	pingEnabled: boolean;
+	setPingEnabled: (next: boolean) => void;
 }
 
 const ThemeCustomContext = createContext<ThemeCustomContextValue>({
 	themeConfig: PASSIVE_THEME_CONFIG,
+	pingEnabled: false,
+	setPingEnabled: () => {},
 });
+
+const PING_STORAGE_KEY = "nezha_ping_enabled";
 
 export function ThemeCustomProvider({
 	rawConfig,
@@ -407,6 +416,25 @@ export function ThemeCustomProvider({
 	children: ReactNode;
 }) {
 	const themeConfig = useMemo(() => mergeThemeConfig(rawConfig), [rawConfig]);
+
+	const [pingEnabled, setPingEnabledState] = useState<boolean>(() => {
+		const stored = safeLocalStorage.getItem(PING_STORAGE_KEY);
+		if (stored === "true") return true;
+		if (stored === "false") return false;
+		return themeConfig.ping_board.default_on;
+	});
+
+	useEffect(() => {
+		const stored = safeLocalStorage.getItem(PING_STORAGE_KEY);
+		if (stored === null) {
+			setPingEnabledState(themeConfig.ping_board.default_on);
+		}
+	}, [themeConfig.ping_board.default_on]);
+
+	const setPingEnabled = useCallback((next: boolean) => {
+		setPingEnabledState(next);
+		safeLocalStorage.setItem(PING_STORAGE_KEY, String(next));
+	}, []);
 
 	// Apply configured font stylesheet & font-family cleanly
 	useEffect(() => {
@@ -457,7 +485,14 @@ export function ThemeCustomProvider({
 		);
 	}, [themeConfig.appearance.background_blur]);
 
-	const value = useMemo(() => ({ themeConfig }), [themeConfig]);
+	const value = useMemo(
+		() => ({
+			themeConfig,
+			pingEnabled: themeConfig.ping_board.enabled && pingEnabled,
+			setPingEnabled,
+		}),
+		[themeConfig, pingEnabled, setPingEnabled],
+	);
 
 	return (
 		<ThemeCustomContext.Provider value={value}>
@@ -468,4 +503,15 @@ export function ThemeCustomProvider({
 
 export function useThemeConfig() {
 	return useContext(ThemeCustomContext).themeConfig;
+}
+
+export function usePingBoardState() {
+	const { themeConfig, pingEnabled, setPingEnabled } =
+		useContext(ThemeCustomContext);
+	return {
+		featureEnabled: themeConfig.ping_board.enabled,
+		refreshIntervalSec: themeConfig.ping_board.refresh_interval_sec,
+		pingEnabled,
+		setPingEnabled,
+	};
 }

@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from "react";
+import { dragSheet } from "@/features/motion/sheet-drag";
 import { cn } from "@/lib/utils";
 
 interface CustomModalDialogProps {
@@ -90,6 +91,13 @@ export function CustomModalDialog({
 			{...({ closedby: "any" } as Record<string, string>)}
 			className={cn("nz-custom-modal", className)}
 		>
+			{open && (
+				<div
+					className="nz-sheet-grip"
+					aria-hidden="true"
+					onPointerDown={(event) => dragSheet(event, dialogRef.current)}
+				/>
+			)}
 			{open ? children : null}
 		</dialog>
 	);

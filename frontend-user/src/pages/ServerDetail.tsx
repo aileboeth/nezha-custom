@@ -68,7 +68,7 @@ export default function ServerDetail() {
 	}
 
 	return (
-		<div className="mx-auto w-full max-w-6xl px-0 flex flex-col gap-4 server-info">
+		<div className="nz-page mx-auto w-full max-w-5xl px-0 flex flex-col gap-4 server-info">
 			<ServerDetailOverview server_id={server_id} />
 			<section className="my-2 flex w-full items-center justify-center gap-2">
 				<Separator className="hidden flex-1 sm:block" />

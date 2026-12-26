@@ -9,7 +9,7 @@ export default function HomeSkeleton() {
 		<div
 			role="status"
 			aria-busy="true"
-			className="mx-auto flex w-full max-w-6xl flex-1 flex-col"
+			className="mx-auto flex w-full max-w-5xl flex-1 flex-col"
 		>
 			<div aria-hidden="true">
 				<ServerOverview

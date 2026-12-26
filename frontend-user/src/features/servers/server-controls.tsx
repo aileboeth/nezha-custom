@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import GroupSwitch from "@/components/GroupSwitch";
 import { SORT_TYPES, type SortContextType } from "@/context/sort-context";
+import { TriNetworkPingSwitch } from "@/features/theme-custom/TriNetworkPing";
 import { cn } from "@/lib/utils";
 import type { useServerPreferences } from "./use-server-preferences";
 
@@ -55,6 +56,9 @@ export function ServerControls({
 								"inset-shadow-black/20 bg-blue-600 text-white dark:bg-blue-100 dark:text-blue-600":
 									showMap === "1",
 							},
+							{
+								"bg-opacity-70 dark:bg-opacity-70": customBackgroundImage,
+							},
 						)}
 					>
 						<MapIcon className="size-[13px]" />
@@ -69,6 +73,9 @@ export function ServerControls({
 									"inset-shadow-black/20 bg-blue-600 text-white dark:bg-blue-100 dark:text-blue-600":
 										showServices === "1",
 								},
+								{
+									"bg-opacity-70 dark:bg-opacity-70": customBackgroundImage,
+								},
 							)}
 						>
 							<ChartBarSquareIcon className="size-[13px]" />
@@ -80,6 +87,9 @@ export function ServerControls({
 							title={t("latencyMatrix.title", "全节点延迟与稳定性总览")}
 							className={cn(
 								"inset-shadow-2xs inset-shadow-white/20 inline-flex h-[30px] shrink-0 items-center gap-1 rounded-[50px] bg-emerald-100 px-2.5 text-xs font-semibold text-emerald-700 transition-all hover:bg-emerald-600 hover:text-white sm:h-8 dark:bg-emerald-950/80 dark:text-emerald-300 dark:hover:bg-emerald-500 dark:hover:text-white",
+								{
+									"bg-opacity-75 dark:bg-opacity-75": customBackgroundImage,
+								},
 							)}
 						>
 							<Activity className="size-3.5 shrink-0" aria-hidden="true" />
@@ -96,6 +106,9 @@ export function ServerControls({
 							{
 								"inset-shadow-black/20 bg-blue-600 text-white dark:bg-blue-100 dark:text-blue-600":
 									inline === "1",
+							},
+							{
+								"bg-opacity-70 dark:bg-opacity-70": customBackgroundImage,
 							},
 						)}
 					>
@@ -114,6 +127,10 @@ export function ServerControls({
 					/>
 				</div>
 				<div className="flex shrink-0 items-center gap-2 sm:order-3">
+					<TriNetworkPingSwitch
+						className="hidden sm:inline-flex"
+						customBackgroundImage={customBackgroundImage}
+					/>
 					<div
 						className={cn(
 							"flex h-8 items-center rounded-full border border-stone-200 bg-white text-xs text-stone-600 shadow-xs transition-all sm:text-sm dark:border-stone-800 dark:bg-stone-800 dark:text-stone-300 dark:shadow-none shrink-0",
@@ -174,6 +191,9 @@ export function ServerControls({
 						</span>
 					</div>
 				</div>
+			</div>
+			<div className="flex justify-end empty:hidden sm:hidden">
+				<TriNetworkPingSwitch customBackgroundImage={customBackgroundImage} />
 			</div>
 		</div>
 	);

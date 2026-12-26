@@ -8,6 +8,11 @@ import { ServerDetailLoading } from "@/components/loading/ServerDetailLoading";
 import ServerFlag from "@/components/ServerFlag";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+	serverCard,
+	serverPanel,
+	transitionTo,
+} from "@/features/motion/page-transition";
 import { useWebSocketContext } from "@/hooks/use-websocket-context";
 import { formatBytes } from "@/lib/format";
 import { useRuntimeConfig } from "@/lib/runtime-config";
@@ -57,13 +62,20 @@ export default function ServerDetailOverview({
 		return <ServerDetailLoading />;
 	}
 
-	const linkClick = () => {
-		if (hasHistory) {
-			navigate(-1);
-		} else {
-			navigate("/");
-		}
-	};
+	const linkClick = () =>
+		transitionTo(
+			() => {
+				if (hasHistory) navigate(-1);
+				else navigate("/");
+			},
+			serverPanel(),
+			() => {
+				// Before the browser takes its picture of the page, not after.
+				const top = Number(safeSessionStorage.getItem("scrollPosition"));
+				if (hasHistory && top) window.scrollTo({ top, behavior: "instant" });
+				return serverCard(server_id);
+			},
+		);
 
 	const nezhaWsData = lastData;
 
@@ -103,6 +115,7 @@ export default function ServerDetailOverview({
 
 	return (
 		<div
+			data-server-panel
 			className={cn({
 				"bg-card/70 p-4 rounded-[10px]": customBackgroundImage,
 			})}

@@ -1,0 +1,446 @@
+/* ============================================================================
+ * Motion. Everything runs once and answers to something the visitor did or to a
+ * number that changed; nothing loops, so an idle page stays idle.
+ * The springs are sampled from damped oscillators (ratio .5 / .72 / .9).
+ * ============================================================================ */
+
+:root {
+	--nz-spring-press: linear(
+		0,
+		0.091,
+		0.303,
+		0.553,
+		0.787,
+		0.97,
+		1.09,
+		1.15,
+		1.162,
+		1.143,
+		1.106,
+		1.065,
+		1.028,
+		1.001,
+		0.983,
+		0.975,
+		0.974,
+		0.978,
+		0.984,
+		0.991,
+		0.996,
+		1.001,
+		1.003,
+		1
+	);
+	--nz-spring-soft: linear(
+		0,
+		0.065,
+		0.211,
+		0.387,
+		0.559,
+		0.708,
+		0.827,
+		0.914,
+		0.974,
+		1.011,
+		1.03,
+		1.038,
+		1.038,
+		1.033,
+		1.027,
+		1.02,
+		1.014,
+		1.008,
+		1.005,
+		1.002,
+		1
+	);
+	--nz-spring-calm: linear(
+		0,
+		0.063,
+		0.199,
+		0.356,
+		0.504,
+		0.632,
+		0.736,
+		0.816,
+		0.876,
+		0.919,
+		0.949,
+		0.969,
+		0.983,
+		0.991,
+		0.996,
+		0.999,
+		1
+	);
+	--nz-light: 217 91% 60%;
+	--nz-light-strength: 0.07;
+}
+
+.dark {
+	--nz-light: 210 60% 88%;
+	--nz-light-strength: 0.09;
+}
+
+/* Rolling numbers */
+.nz-number {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	line-height: 1.3;
+	white-space: pre;
+	font-variant-numeric: tabular-nums;
+}
+
+.nz-digit {
+	height: 1.3em;
+	overflow: hidden;
+	user-select: none;
+}
+
+.nz-digit > span {
+	display: block;
+}
+
+/* Cards */
+.nz-tilt {
+	position: relative;
+}
+
+.nz-tilt > * {
+	height: 100%;
+}
+
+.nz-tilt::before,
+.nz-tilt::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	border-radius: var(--radius);
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 0.35s ease;
+}
+
+/* A soft reflection on the surface ... */
+.nz-tilt::after {
+	background: radial-gradient(
+		380px circle at var(--mx, 50%) var(--my, 50%),
+		hsl(var(--nz-light) / var(--nz-light-strength)),
+		transparent 70%
+	);
+}
+
+/* ... and the part of the edge next to the mouse lights up. */
+.nz-tilt::before {
+	inset: -1px;
+	padding: 1.5px;
+	border-radius: calc(var(--radius) + 1px);
+	background: radial-gradient(
+		260px circle at var(--mx, 50%) var(--my, 50%),
+		hsl(var(--nz-light) / 0.75),
+		transparent 75%
+	);
+	mask:
+		linear-gradient(#000 0 0) content-box exclude,
+		linear-gradient(#000 0 0);
+}
+
+.nz-tilt[data-tilting]::before,
+.nz-tilt[data-tilting]::after {
+	opacity: 1;
+}
+
+/* Bottom sheets on phones */
+.nz-sheet-grip {
+	display: none;
+}
+
+@media (max-width: 640px) {
+	dialog.nz-custom-modal {
+		width: 100%;
+		max-width: none;
+		max-height: 88dvh;
+		margin: auto 0 0;
+		border-width: 1px 0 0;
+		border-radius: 20px 20px 0 0;
+		padding-bottom: env(safe-area-inset-bottom);
+		/* Fills the gap below while the sheet is pulled up. */
+		box-shadow: 0 160px 0 hsl(var(--card));
+	}
+
+	.nz-sheet-grip {
+		display: flex;
+		flex: none;
+		justify-content: center;
+		padding: 10px 0 8px;
+		cursor: grab;
+		touch-action: none;
+	}
+
+	.nz-sheet-grip::before {
+		content: "";
+		width: 38px;
+		height: 4px;
+		border-radius: 999px;
+		background: hsl(var(--foreground) / 0.18);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.nz-digit > span {
+		transition: transform 0.75s var(--nz-spring-calm);
+	}
+
+	.nz-tilt {
+		transition:
+			transform 0.9s var(--nz-spring-press),
+			scale 0.5s var(--nz-spring-press);
+	}
+
+	.nz-tilt[data-tilting] {
+		z-index: 1;
+		transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
+		transition:
+			transform 0.14s ease-out,
+			scale 0.5s var(--nz-spring-press);
+	}
+
+	.nz-tilt:active:not(:has(button:active)) {
+		scale: 0.988;
+		transition-duration: 0.14s;
+	}
+
+	/* Buttons give way and spring back a little too far */
+	button:not(:disabled),
+	label:has([role="switch"]) {
+		transition:
+			scale 0.5s var(--nz-spring-press),
+			translate 0.4s var(--nz-spring-soft),
+			transform 0.4s var(--nz-spring-soft),
+			color 0.15s ease,
+			background-color 0.15s ease,
+			border-color 0.15s ease,
+			box-shadow 0.2s ease,
+			opacity 0.15s ease;
+	}
+
+	button:not(:disabled):active,
+	label:has([role="switch"]):active {
+		scale: 0.95;
+		transition-duration: 0.09s;
+	}
+
+	/* First entrance of the home page */
+	.nz-enter .server-overview > *,
+	.nz-enter .nz-tilt {
+		animation: nz-rise 0.75s var(--nz-spring-soft) backwards;
+		animation-delay: calc(var(--i, 0) * 60ms);
+	}
+
+	.nz-enter .server-overview > :nth-child(2) {
+		--i: 1;
+	}
+	.nz-enter .server-overview > :nth-child(3) {
+		--i: 2;
+	}
+	.nz-enter .server-overview > :nth-child(4) {
+		--i: 3;
+	}
+
+	.nz-enter .nz-tilt [role="progressbar"] > * {
+		animation: nz-fill 0.9s var(--nz-spring-calm) backwards;
+		animation-delay: calc(var(--i, 0) * 60ms + 180ms);
+	}
+
+	.nz-enter [data-testid="card-uptime-bar"] [role="slider"] {
+		animation: nz-reveal 0.9s var(--nz-spring-calm) backwards;
+		animation-delay: calc(var(--i, 0) * 60ms + 220ms);
+	}
+
+	/* Header buttons open into their panel: the round button is its first frame */
+	[data-radix-popper-content-wrapper]
+		> [data-side="bottom"][data-align="end"][data-state="open"] {
+		animation: nz-morph-in 0.5s var(--nz-spring-calm);
+	}
+
+	[data-radix-popper-content-wrapper]
+		> [data-side="bottom"][data-align="end"][data-state="open"]
+		> * {
+		animation: nz-fade 0.3s ease 0.09s backwards;
+	}
+
+	[data-radix-popper-content-wrapper]
+		> [data-side="bottom"][data-align="end"][data-state="closed"] {
+		animation: nz-morph-out 0.17s ease-in forwards;
+	}
+
+	dialog.nz-custom-modal[open] {
+		animation: nz-dialog-in 0.45s var(--nz-spring-calm);
+	}
+
+	dialog.nz-custom-modal[open]::backdrop {
+		animation: nz-fade 0.25s ease;
+	}
+
+	@media (max-width: 640px) {
+		dialog.nz-custom-modal[open] {
+			animation-name: nz-sheet-in;
+		}
+	}
+
+	/* Card <-> detail page */
+	/* Header, tools and wallpaper are the root: they stay exactly as they are. */
+	html[data-page-transition] .nz-page {
+		view-transition-name: nz-page;
+	}
+
+	html[data-page-transition] .header-timer {
+		view-transition-name: nz-overview;
+	}
+
+	::view-transition-old(root) {
+		display: none;
+	}
+
+	::view-transition-new(root) {
+		animation: none;
+	}
+
+	::view-transition-group(nz-page) {
+		animation-duration: 0.4s;
+		animation-timing-function: var(--nz-spring-calm);
+	}
+
+	/* One page leaves before the other arrives, only the card is on both. */
+	::view-transition-old(nz-page) {
+		animation: nz-leave 0.13s ease-out both;
+		mix-blend-mode: normal;
+	}
+
+	::view-transition-new(nz-page) {
+		animation: nz-fade 0.3s ease-out 0.12s both;
+		mix-blend-mode: normal;
+	}
+
+	::view-transition-group(nz-server) {
+		overflow: clip;
+		border-radius: var(--radius);
+		animation-duration: 0.52s;
+		animation-timing-function: var(--nz-spring-calm);
+	}
+
+	/* The card itself never disappears: a solid surface carries both contents. */
+	::view-transition-image-pair(nz-server) {
+		animation: nz-surface 0.52s ease-in both;
+	}
+
+	::view-transition-old(nz-server) {
+		animation: nz-leave 0.2s ease-out both;
+	}
+
+	::view-transition-new(nz-server) {
+		animation: nz-fade 0.26s ease-out 0.06s both;
+	}
+
+	::view-transition-old(nz-server),
+	::view-transition-new(nz-server) {
+		/* Not scaled: text stays sharp while the surface around it changes size. */
+		width: 100%;
+		height: 100%;
+		object-fit: none;
+		object-position: left top;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none;
+	}
+}
+
+@keyframes nz-rise {
+	from {
+		opacity: 0;
+		translate: 0 22px;
+		scale: 0.975;
+	}
+}
+
+@keyframes nz-fill {
+	from {
+		transform: translateX(-100%);
+	}
+}
+
+@keyframes nz-reveal {
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
+	to {
+		clip-path: inset(0);
+	}
+}
+
+@keyframes nz-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes nz-morph-in {
+	from {
+		clip-path: inset(0 0 calc(100% - 36px) calc(100% - 36px) round 18px);
+		translate: 0 -8px;
+	}
+	80% {
+		clip-path: inset(0 0 0 0 round 16px);
+		translate: 0 0;
+		animation-timing-function: ease-out;
+	}
+	/* The clip leaves the panel, so its shadow grows instead of popping up. */
+	to {
+		clip-path: inset(-50px -50px -50px -50px round 60px);
+	}
+}
+
+@keyframes nz-morph-out {
+	to {
+		opacity: 0;
+		clip-path: inset(0 0 calc(100% - 36px) calc(100% - 36px) round 18px);
+		translate: 0 -8px;
+	}
+}
+
+@keyframes nz-surface {
+	0%,
+	55% {
+		background: hsl(var(--card));
+	}
+	100% {
+		background: hsl(var(--card) / 0);
+	}
+}
+
+@keyframes nz-leave {
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes nz-dialog-in {
+	from {
+		opacity: 0;
+		scale: 0.95;
+		translate: 0 14px;
+	}
+}
+
+@keyframes nz-sheet-in {
+	from {
+		translate: 0 100%;
+	}
+}

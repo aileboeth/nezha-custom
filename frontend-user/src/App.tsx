@@ -17,6 +17,7 @@ import LocalErrorBoundary from "./components/LocalErrorBoundary";
 import PageSkeleton from "./components/loading/PageSkeleton";
 import { ServerDetailPageLoading } from "./components/loading/ServerDetailLoading";
 import RetryableLazy from "./components/RetryableLazy";
+import { pageRendered } from "./features/motion/page-transition";
 import { ThemeCustomOverlay } from "./features/theme-custom/ThemeCustomOverlay";
 import {
 	mergeThemeConfig,
@@ -113,6 +114,11 @@ const MainApp: React.FC = () => {
 		}
 		return () => setThemeAppearanceFallback(null);
 	}, [rawThemeConfig]);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs once per page
+	useEffect(() => {
+		pageRendered();
+	}, [pathname]);
 
 	useEffect(() => {
 		// Preloading is optional; lazy routing retains its normal error boundary.

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./features/theme-custom/theme-custom.css";
+@import "./features/motion/motion.css";
 
 @plugin "tailwindcss-animate";
 

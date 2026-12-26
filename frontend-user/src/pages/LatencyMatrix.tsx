@@ -375,7 +375,7 @@ export default function LatencyMatrix() {
 	const hasCachedData = !!overviewResp?.success;
 
 	return (
-		<div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+		<div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
 			{/* Top header & controls */}
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div className="flex items-center gap-3">

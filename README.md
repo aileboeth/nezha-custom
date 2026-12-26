@@ -54,9 +54,9 @@ nezha-custom/
 
 通知方式的 URL 填 `mailto:` 即改为发邮件（掉线、恢复、负载等告警都可用），发信账号和收件人沿用后台「到期提醒」里的 SMTP 设置。
 
-### 本 fork 新增：卡片、壁纸与公开浏览
+### 本 fork 新增：壁纸、动效与公开浏览
 
-- 首页卡片重排：负载、内存、硬盘、本期流量、到期日，以及三网延迟 / 丢包（近 1 小时，一次请求供所有卡片使用）。
+- 动效（`frontend-user/src/features/motion/`，原生 CSS + View Transitions，无额外依赖）：卡片随鼠标倾斜与反光、卡片到详情页的连续转场、滚动数字、按钮回弹、手机端可拖动的底部抽屉；都只在操作或数值变化时播放，并遵循系统的“减少动态效果”。
 - 右上角「换壁纸」：内置 6 张（`frontend-user/scripts/make-wallpapers.mjs` 生成），也可用自己的图片、GIF 或视频（MP4 / WebM，最大 200 MB），只存在当前浏览器；管理员可分别设为电脑、手机的全站默认，文件存放在 `data/wallpaper/`。
 - 公开浏览：`config.yaml` 里 `force_auth: false`。游客看不到体检报告中的 IP 和路由跳点，也没有资产统计等工具；价格和到期日（`public_note`）是公开的。
 ## 1. 本地构建面板 Docker 镜像（需 Docker Desktop 或 WSL）

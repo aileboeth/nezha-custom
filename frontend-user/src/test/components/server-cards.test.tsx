@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ServerCard from "@/components/ServerCard";
@@ -41,62 +41,86 @@ describe("ServerCard", () => {
 		});
 	});
 
-	const now = Date.parse("2025-01-01T00:00:20.000Z");
+	it("updates memoized card display when config changes without a server tick", () => {
+		window.ShowNetTransfer = false;
+		const server = createServer({ name: "live-config" });
+		const { container } = renderWithProviders(
+			<ServerCard
+				now={Date.parse("2025-01-01T00:00:20.000Z")}
+				serverInfo={server}
+			/>,
+		);
+		expect(
+			screen.queryByText("serverCard.upload:2.00 GiB"),
+		).not.toBeInTheDocument();
+		act(() => {
+			window.ShowNetTransfer = true;
+			window.CustomBackgroundImage = "/late.png";
+		});
+		expect(screen.getByText("serverCard.upload:2.00 GiB")).toBeInTheDocument();
+		expect(container.querySelector(".bg-card\\/70")).toBeInTheDocument();
+	});
 
-	it("shows load, traffic and billing, and opens the detail page once", () => {
+	it("renders online server metrics, billing, plan data, and navigates on click", async () => {
 		const server = createServer({
 			id: 7,
 			name: "edge-online",
 			public_note: publicNote,
-			state: { uptime: 3 * 86_400 },
+			host: { platform: "Windows Server" },
 		});
+
 		renderWithProviders(
 			<>
-				<ServerCard now={now} serverInfo={server} />
+				<ServerCard
+					now={Date.parse("2025-01-01T00:00:20.000Z")}
+					serverInfo={server}
+				/>
 				<LocationProbe />
 			</>,
 		);
 
-		expect(screen.getByText("在线 3 天")).toBeInTheDocument();
-		expect(screen.getByText("12.0%")).toBeInTheDocument();
-		expect(screen.getAllByText("25.0%")).toHaveLength(2);
-		// No quota configured: the total of both directions, without a percentage.
-		expect(screen.getByText("3.00 GB")).toBeInTheDocument();
-		expect(screen.queryByText("不限量")).not.toBeInTheDocument();
-		expect(screen.getByText("CN2,CMI")).toBeInTheDocument();
-		expect(screen.getByText("$10 / 月")).toBeInTheDocument();
+		expect(screen.getByText("edge-online")).toBeInTheDocument();
+		expect(screen.getByText("Windows")).toBeInTheDocument();
+		expect(screen.getByText("12.00%")).toBeInTheDocument();
+		expect(screen.getAllByText("25.00%")).toHaveLength(2);
+		expect(screen.getByText("serverCard.upload:2.00 GiB")).toBeInTheDocument();
+		expect(
+			screen.getByText("serverCard.download:1.00 GiB"),
+		).toBeInTheDocument();
 		expect(screen.getByText("1Gbps")).toBeInTheDocument();
-		expect(screen.getByText(/^剩 16 天/)).toBeInTheDocument();
-		expect(screen.queryByTestId("card-latency")).not.toBeInTheDocument();
+		expect(
+			screen.getAllByText(/billingInfo.remaining: 16/).length,
+		).toBeGreaterThan(0);
 
 		Object.defineProperty(window, "scrollY", {
 			configurable: true,
 			value: 432,
 		});
 		fireEvent.click(screen.getByText("edge-online"));
+
 		expect(sessionStorage.getItem("fromMainPage")).toBe("true");
 		expect(sessionStorage.getItem("scrollPosition")).toBe("432");
 		expect(screen.getByText("/server/7")).toBeInTheDocument();
 	});
 
-	it("says how long a server has been offline and hides its speed", () => {
-		const { rerender } = renderWithProviders(
+	it("renders a compact offline card without live metric blocks", () => {
+		const server = createServer({
+			id: 8,
+			name: "edge-offline",
+			public_note: publicNote,
+			last_active: "2024-12-31T23:00:00.000Z",
+		});
+
+		renderWithProviders(
 			<ServerCard
-				now={now}
-				serverInfo={createServer({
-					last_active: "2024-12-31T21:00:00.000Z",
-				})}
+				now={Date.parse("2025-01-01T00:00:20.000Z")}
+				serverInfo={server}
 			/>,
 		);
-		expect(screen.getByText("离线 3 小时")).toBeInTheDocument();
-		expect(screen.queryByText(/\/s$/)).not.toBeInTheDocument();
-		rerender(
-			<ServerCard
-				now={now}
-				serverInfo={createServer({ last_active: "0001-01-01T00:00:00Z" })}
-			/>,
-		);
-		expect(screen.getByText("从未上线")).toBeInTheDocument();
+
+		expect(screen.getByText("edge-offline")).toBeInTheDocument();
+		expect(screen.getByText("1Gbps")).toBeInTheDocument();
+		expect(screen.queryByText("CPU")).not.toBeInTheDocument();
 	});
 });
 
