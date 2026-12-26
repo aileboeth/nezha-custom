@@ -157,16 +157,11 @@ describe("App", () => {
 		expect(screen.getByText("dash-command")).toBeInTheDocument();
 		expect(screen.getByText("footer")).toBeInTheDocument();
 		expect(appMocks.setTheme).toHaveBeenCalledWith("dark");
-		expect(
-			Array.from(container.querySelectorAll<HTMLElement>("[style]")).some(
-				(element) => element.style.backgroundImage.includes("/desktop.png"),
-			),
-		).toBe(true);
-		expect(
-			Array.from(container.querySelectorAll<HTMLElement>("[style]")).some(
-				(element) => element.style.backgroundImage.includes("/mobile.png"),
-			),
-		).toBe(true);
+		// One layer only (the test environment matches no media query, like a
+		// phone): a hidden second one would still download its video.
+		const layers = container.querySelectorAll<HTMLElement>(".nz-bg-layer");
+		expect(layers).toHaveLength(1);
+		expect(layers[0].style.backgroundImage).toContain("/mobile.png");
 	});
 
 	it("shows the backend error without blocking the shell", async () => {

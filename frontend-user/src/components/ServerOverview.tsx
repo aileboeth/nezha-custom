@@ -194,7 +194,7 @@ export default function ServerOverview({
 					</section>
 					{!loading && !disableAnimatedMan && (
 						<img
-							className="absolute right-3 top-[-85px] z-50 w-20 scale-90 group-hover:opacity-50 md:scale-100 transition-all"
+							className="absolute right-3 top-[-85px] z-50 hidden w-20 transition-all group-hover:opacity-50 md:block"
 							alt={"animated-man"}
 							src={customIllustration}
 							loading="eager"

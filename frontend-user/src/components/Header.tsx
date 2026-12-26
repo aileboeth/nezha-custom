@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Activity, CalendarClock, ImageMinus } from "lucide-react";
+import { Activity, CalendarClock } from "lucide-react";
 import { DateTime } from "luxon";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,6 +9,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GreetingOverview } from "@/features/theme-custom/GreetingOverview";
 import { useThemeConfig } from "@/features/theme-custom/theme-config";
+import { WallpaperPicker } from "@/features/wallpaper/WallpaperPicker";
 import { useBackground } from "@/hooks/use-background";
 import { useLoginUser } from "@/hooks/use-login-user";
 import { useWebSocketContext } from "@/hooks/use-websocket-context";
@@ -60,7 +61,8 @@ function Header({
 }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const { backgroundImage, updateBackground } = useBackground();
+	const { pathname } = useLocation();
+	const { backgroundImage: customBackgroundImage } = useBackground();
 
 	const { data: settingData, isLoading } = useQuery({
 		queryKey: ["setting"],
@@ -80,7 +82,6 @@ function Header({
 	const config = useRuntimeConfig();
 	const customLogo = config.customLogo || "/apple-touch-icon.png";
 	const customDesc = config.customDesc || t("nezha");
-	const customMobileBackgroundImage = config.mobileBackgroundImage;
 
 	useEffect(() => {
 		const link =
@@ -99,24 +100,8 @@ function Header({
 		document.title = siteName || "哪吒监控 Nezha Monitoring";
 	}, [siteName]);
 
-	const handleBackgroundToggle = () => {
-		if (backgroundImage) {
-			// Store the current background image before removing it
-			safeSessionStorage.setItem("savedBackgroundImage", backgroundImage);
-			updateBackground(undefined);
-		} else {
-			// Restore the saved background image
-			const savedImage = safeSessionStorage.getItem("savedBackgroundImage");
-			if (savedImage) {
-				updateBackground(savedImage);
-			}
-		}
-	};
-
-	const customBackgroundImage = backgroundImage;
-
 	return (
-		<div className="mx-auto w-full max-w-5xl">
+		<div className="mx-auto w-full max-w-6xl">
 			<section className="flex items-center justify-between header-top">
 				<section
 					onClick={() => {
@@ -172,20 +157,7 @@ function Header({
 					<SearchButton />
 					<LanguageSwitcher />
 					<ModeToggle />
-					{(customBackgroundImage ||
-						safeSessionStorage.getItem("savedBackgroundImage")) && (
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={handleBackgroundToggle}
-							className={cn("rounded-full px-[9px] bg-white dark:bg-black", {
-								"bg-white/70 dark:bg-black/70": customBackgroundImage,
-								"hidden sm:block": customMobileBackgroundImage,
-							})}
-						>
-							<ImageMinus className="w-4 h-4" />
-						</Button>
-					)}
+					<WallpaperPicker />
 					<Button
 						variant="outline"
 						size="sm"
@@ -224,7 +196,11 @@ function Header({
 				</div>
 				<Links />
 			</div>
-			<Overview loading={brandingLoading} />
+			{pathname === "/" ? (
+				<Overview loading={brandingLoading} />
+			) : (
+				<div className="h-4 md:h-8" />
+			)}
 		</div>
 	);
 }

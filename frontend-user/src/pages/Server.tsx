@@ -127,7 +127,7 @@ export default function Servers({
 	const hasServers = nezhaWsData.servers.length > 0;
 
 	return (
-		<div className="mx-auto w-full max-w-5xl px-0">
+		<div className="mx-auto w-full max-w-6xl px-0">
 			<ServerOverview
 				total={totalServers}
 				online={onlineServers}

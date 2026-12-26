@@ -361,6 +361,11 @@ func (c *Config) SaveAutoHistoryRetentionDays(days int) error {
 	return nil
 }
 
+// DataDir is the directory of the config file, where the dashboard keeps its data.
+func (c *Config) DataDir() string {
+	return filepath.Dir(c.filePath)
+}
+
 // Save 保存配置文件
 func (c *Config) Save() error {
 	return c.save()

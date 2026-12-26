@@ -8,6 +8,7 @@ import Header, { RefreshToast } from "@/components/Header";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { CommandProvider } from "@/context/command-provider";
 import { ApiError } from "@/lib/http";
+import { readRuntimeConfig } from "@/lib/runtime-config";
 import { createSettingResponse } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/utils";
 
@@ -266,43 +267,36 @@ describe("Header", () => {
 		);
 	});
 
-	it("stores and removes the active custom background", async () => {
+	it("keeps a picked wallpaper in this browser and can go back to the default", async () => {
 		const user = userEvent.setup();
-		headerMocks.backgroundImage = "/desktop.png";
-		Object.assign(window, {
-			CustomBackgroundImage: "/desktop.png",
-			CustomMobileBackgroundImage: "/mobile.png",
-		});
-
-		const { container } = renderHeader();
+		renderHeader("/");
 		await screen.findByText("Nezha");
+		await user.click(screen.getByRole("button", { name: "换壁纸" }));
+		expect(screen.queryByText("恢复全站默认")).not.toBeInTheDocument();
 
-		const toggleButton = container
-			.querySelector(".lucide-image-minus")
-			?.closest("button");
-		expect(toggleButton).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "极光" }));
+		expect(readRuntimeConfig().backgroundImage).toBe("/wallpapers/aurora.svg");
+		expect(document.documentElement).toHaveClass("dark");
+		// Visitors cannot change it for everyone.
+		expect(screen.queryByText("设为电脑默认")).not.toBeInTheDocument();
 
-		await user.click(toggleButton as HTMLButtonElement);
+		await user.click(screen.getByRole("button", { name: "不用壁纸" }));
+		act(() => {
+			window.CustomBackgroundImage = "/site.png";
+		});
+		expect(readRuntimeConfig().backgroundImage).toBeUndefined();
 
-		expect(sessionStorage.getItem("savedBackgroundImage")).toBe("/desktop.png");
-		expect(headerMocks.updateBackground).toHaveBeenCalledWith(undefined);
+		await user.click(screen.getByRole("button", { name: "恢复全站默认" }));
+		expect(readRuntimeConfig().backgroundImage).toBe("/site.png");
 	});
 
-	it("restores the saved custom background", async () => {
-		const user = userEvent.setup();
-		sessionStorage.setItem("savedBackgroundImage", "/saved.png");
-
-		const { container } = renderHeader();
+	it("shows the overview on the home page only", async () => {
+		const home = renderHeader("/");
+		expect(await screen.findByText(/overview/)).toBeInTheDocument();
+		home.unmount();
+		renderHeader("/latency");
 		await screen.findByText("Nezha");
-
-		const toggleButton = container
-			.querySelector(".lucide-image-minus")
-			?.closest("button");
-		expect(toggleButton).toBeInTheDocument();
-
-		await user.click(toggleButton as HTMLButtonElement);
-
-		expect(headerMocks.updateBackground).toHaveBeenCalledWith("/saved.png");
+		expect(screen.queryByText(/overview/)).not.toBeInTheDocument();
 	});
 });
 

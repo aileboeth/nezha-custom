@@ -686,7 +686,9 @@ export default function LatencyMatrix() {
 									>
 										{highlights.unstableCount > 0
 											? `${highlights.unstableCount} 台存在波动`
-											: "全线平稳"}
+											: highlights.monitoredCount > 0
+												? "全线平稳"
+												: ""}
 									</span>
 								</div>
 							</CardContent>

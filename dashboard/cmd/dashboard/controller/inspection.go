@@ -67,16 +67,45 @@ func getServerInspection(c *gin.Context) (*model.ServerInspectionPayload, error)
 	if !authorized && server.HideForGuest {
 		return nil, errors.New("server not found")
 	}
+	trusted := false
 	if authorized {
 		user := u.(*model.User)
-		if !user.Role.IsAdmin() && server.HideForGuest && server.UserID != user.ID {
+		trusted = user.Role.IsAdmin() || server.UserID == user.ID
+		if !trusted && server.HideForGuest {
 			return nil, errors.New("server not found")
 		}
 	}
 	if singleton.InspectionShared == nil {
 		return &model.ServerInspectionPayload{ServerID: id}, nil
 	}
-	return singleton.InspectionShared.Get(id), nil
+	payload := singleton.InspectionShared.Get(id)
+	if !trusted {
+		payload = redactInspection(payload)
+	}
+	return payload, nil
+}
+
+// redactInspection drops what identifies the machine on the network: its
+// address, the hops of its return routes and raw probe errors. It copies the
+// reports, because the payload shares them with the inspection cache.
+func redactInspection(payload *model.ServerInspectionPayload) *model.ServerInspectionPayload {
+	redacted := *payload
+	redacted.LastError = ""
+	if payload.IPQuality != nil {
+		quality := *payload.IPQuality
+		quality.IP = ""
+		redacted.IPQuality = &quality
+	}
+	if payload.Backhaul != nil {
+		backhaul := *payload.Backhaul
+		backhaul.Routes = make([]model.BackhaulRouteItem, len(payload.Backhaul.Routes))
+		for i, route := range payload.Backhaul.Routes {
+			route.Hops = nil
+			backhaul.Routes[i] = route
+		}
+		redacted.Backhaul = &backhaul
+	}
+	return &redacted
 }
 
 // POST /api/v1/server/:id/inspection/run (admin required)

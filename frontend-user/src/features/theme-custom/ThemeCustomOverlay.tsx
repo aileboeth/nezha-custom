@@ -2,6 +2,7 @@ import { BarChart3, Calculator, Calendar, Globe2, Wallet } from "lucide-react";
 import { lazy, memo, Suspense, useCallback, useMemo, useState } from "react";
 import { useSubscriptions } from "@/features/subscriptions/api";
 import { subscriptionsAsServers } from "@/features/subscriptions/items";
+import { useLoginUser } from "@/hooks/use-login-user";
 import { useWebSocketContext } from "@/hooks/use-websocket-context";
 import type { NezhaServer } from "@/types/nezha-api";
 import { ExpiryAlertToasts } from "./ExpiryAlertToasts";
@@ -102,6 +103,8 @@ function ActiveToolRenderer({
 
 export function ThemeCustomOverlay() {
 	const themeConfig = useThemeConfig();
+	// What the owner spends is their business: visitors only get the public tools.
+	const { isAuthenticated } = useLoginUser();
 	const [activeTool, setActiveTool] = useState<ActiveTool>(null);
 
 	const toggleTool = useCallback((tool: Exclude<ActiveTool, null>) => {
@@ -115,16 +118,18 @@ export function ThemeCustomOverlay() {
 	const dockTools = useMemo(
 		() =>
 			[
-				themeConfig.finance_widget.enabled && {
-					key: "finance" as const,
-					title: "资产统计",
-					icon: <Wallet className="h-[19px] w-[19px]" />,
-				},
-				themeConfig.trade_calc.enabled && {
-					key: "trade" as const,
-					title: "VPS 交易工作站",
-					icon: <Calculator className="h-[19px] w-[19px]" />,
-				},
+				isAuthenticated &&
+					themeConfig.finance_widget.enabled && {
+						key: "finance" as const,
+						title: "资产统计",
+						icon: <Wallet className="h-[19px] w-[19px]" />,
+					},
+				isAuthenticated &&
+					themeConfig.trade_calc.enabled && {
+						key: "trade" as const,
+						title: "VPS 交易工作站",
+						icon: <Calculator className="h-[19px] w-[19px]" />,
+					},
 				themeConfig.earth_globe.enabled && {
 					key: "earth" as const,
 					title: "3D 节点拓扑图",
@@ -135,17 +140,19 @@ export function ThemeCustomOverlay() {
 					title: "全维度流量透视",
 					icon: <BarChart3 className="h-[19px] w-[19px]" />,
 				},
-				themeConfig.renewal_calendar.enabled && {
-					key: "calendar" as const,
-					title: "资产续费日程表",
-					icon: <Calendar className="h-[19px] w-[19px]" />,
-				},
+				isAuthenticated &&
+					themeConfig.renewal_calendar.enabled && {
+						key: "calendar" as const,
+						title: "资产续费日程表",
+						icon: <Calendar className="h-[19px] w-[19px]" />,
+					},
 			].filter(Boolean) as Array<{
 				key: Exclude<ActiveTool, null>;
 				title: string;
 				icon: React.ReactNode;
 			}>,
 		[
+			isAuthenticated,
 			themeConfig.finance_widget.enabled,
 			themeConfig.trade_calc.enabled,
 			themeConfig.earth_globe.enabled,
@@ -164,7 +171,7 @@ export function ThemeCustomOverlay() {
 			<MemoWelcomeBubble />
 
 			{/* Expiry Alert Toasts (unsubscribes automatically after dismissal/timeout) */}
-			<ExpiryAlertRunner />
+			{isAuthenticated && <ExpiryAlertRunner />}
 
 			{/* Mac-style Capsule Floating Dock (isolated from WS ticks) */}
 			{showDock && (

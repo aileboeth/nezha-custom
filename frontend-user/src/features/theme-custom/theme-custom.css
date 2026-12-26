@@ -46,6 +46,63 @@ html.dark.nz-bg-blur-enabled .nz-bg-layer::after {
 	background-color: rgba(0, 0, 0, 0.14);
 }
 
+/* Wallpaper: a veil keeps text beside the cards readable, cards turn to glass */
+.nz-bg-layer::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	background: linear-gradient(
+		hsl(var(--background) / 0.5),
+		hsl(var(--background) / 0.12) 45%
+	);
+}
+
+html.nz-has-wallpaper main .rounded-lg.bg-card,
+html.nz-has-wallpaper main .bg-card\/70 {
+	background-color: hsl(var(--card) / 0.74);
+	backdrop-filter: blur(16px) saturate(1.3);
+	-webkit-backdrop-filter: blur(16px) saturate(1.3);
+}
+
+html.nz-has-wallpaper main {
+	--muted-foreground: 25 6% 36%;
+}
+
+html.dark.nz-has-wallpaper main {
+	--muted-foreground: 24 6% 72%;
+}
+
+html.dark.nz-has-wallpaper main .rounded-lg.bg-card,
+html.dark.nz-has-wallpaper main .bg-card\/70 {
+	background-color: hsl(var(--card) / 0.62);
+	--tw-ring-color: hsl(0 0% 100% / 0.12);
+}
+
+/* Blurring a moving picture again for every frame would keep the GPU busy */
+html.nz-has-video .nz-bg-layer::after {
+	content: none;
+}
+
+html.nz-has-video .nz-bg-layer::before {
+	background: linear-gradient(
+		hsl(var(--background) / 0.55),
+		hsl(var(--background) / 0.25) 45%
+	);
+}
+
+html.nz-has-video main .rounded-lg.bg-card,
+html.nz-has-video main .bg-card\/70 {
+	background-color: hsl(var(--card) / 0.84);
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+
+html.dark.nz-has-video main .rounded-lg.bg-card,
+html.dark.nz-has-video main .bg-card\/70 {
+	background-color: hsl(var(--card) / 0.76);
+}
+
 /* Native modal <dialog> scroll containment & styling (modern-web-guidance) */
 dialog.nz-custom-modal {
 	margin: auto;

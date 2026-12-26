@@ -56,7 +56,15 @@ function createServer(index) {
 
 	return {
 		id,
-		name: `mock-server-${String(id).padStart(4, "0")}`,
+		name:
+			[
+				"RackNerd-LA",
+				"DMIT-SG",
+				"阿里云-东京",
+				"Hetzner-DE",
+				"伦敦-备用",
+				"巴黎-中转",
+			][index] ?? `mock-server-${String(id).padStart(4, "0")}`,
 		public_note: createBillingNote(id),
 		last_active: isOffline
 			? new Date(
@@ -257,6 +265,94 @@ function createMonitorHistory(server, period) {
 		},
 	);
 }
+
+// The three carriers from three cities, as on a real dashboard.
+const probes = ["上海", "广州", "北京"].flatMap((city) =>
+	["电信", "联通", "移动"].map((isp) => city + isp),
+);
+
+function createLatencyOverview(period) {
+	const bucketMs = 90_000;
+	const end = Math.floor(Date.now() / bucketMs) * bucketMs;
+	return {
+		period,
+		generated_at: Date.now(),
+		bucket_ms: bucketMs,
+		monitors: probes.map((name, i) => ({ id: i + 1, name, display_index: 0 })),
+		servers: servers.map((server) => {
+			const online = !isServerOffline(server.id);
+			const cells = {};
+			probes.forEach((_, i) => {
+				if (!online) return;
+				const base = 30 + ((server.id * 67) % 190) + (i % 3) * 38;
+				const sparkline = Array.from({ length: 40 }, (_, k) => {
+					const ts = end - (39 - k) * bucketMs;
+					const lossy = server.id === 5 && i % 3 === 1 && k % 9 === 4;
+					return {
+						ts,
+						delay: Number((base + 14 * Math.sin(k / 3 + i)).toFixed(2)),
+						loss: lossy ? 20 : 0,
+					};
+				});
+				const loss = sparkline.reduce((sum, p) => sum + p.loss, 0) / 40;
+				cells[i + 1] = {
+					latest_ms: sparkline.at(-1).delay,
+					avg_ms: base,
+					min_ms: base - 14,
+					max_ms: base + 14,
+					p95_ms: base + 13,
+					jitter_ms: 3,
+					std_dev_ms: 9,
+					loss_percent: loss,
+					sample_count: 40,
+					stability_score: 96 - loss * 10,
+					sparkline,
+				};
+			});
+			const all = Object.values(cells);
+			const avg = (key) =>
+				all.length ? all.reduce((s, c) => s + c[key], 0) / all.length : null;
+			return {
+				id: server.id,
+				name: server.name,
+				country_code: server.country_code,
+				display_index: 0,
+				online,
+				avg_ms: avg("avg_ms"),
+				latest_ms: avg("latest_ms"),
+				p95_ms: avg("p95_ms"),
+				jitter_ms: avg("jitter_ms"),
+				loss_percent: avg("loss_percent") ?? 0,
+				stability_score: avg("stability_score"),
+				monitor_count: all.length,
+				cells,
+			};
+		}),
+	};
+}
+
+function createCycleStats() {
+	const limited = servers.slice(0, 5);
+	const pick = (value) =>
+		Object.fromEntries(limited.map((server) => [server.id, value(server)]));
+	const month = new Date();
+	const edge = (offset) =>
+		new Date(month.getFullYear(), month.getMonth() + offset, 1).toISOString();
+	return {
+		1: {
+			name: "月流量",
+			from: edge(0),
+			to: edge(1),
+			max: 2 ** 40,
+			min: 0,
+			server_name: pick((server) => server.name),
+			transfer: pick((server) => 2 ** 30 * ((server.id * 197) % 1000)),
+			next_update: {},
+		},
+	};
+}
+
+let siteWallpaper = process.env.MOCK_WALLPAPER ?? "";
 
 function createOnlineHistory(server, days) {
 	const windowEnd = Math.floor(Date.now() / 1000) * 1000;
@@ -539,11 +635,47 @@ const httpServer = http.createServer((request, response) => {
 						user_template: "",
 						admin_template: "",
 						custom_code: "",
+						theme_config: {
+							appearance: {
+								background_image: siteWallpaper,
+								background_blur: false,
+								hide_footer: false,
+								font_preset: "default",
+							},
+							greeting: { enabled: false },
+							welcome_bubble: { enabled: false },
+							filter_bar: { enabled: false },
+							renewal_calendar: { enable_expiry_alerts: false },
+						},
 					},
 					version: "mock-1.0.0",
 				},
 			});
 			return;
+		case "/api/v1/service/latency-overview":
+			jsonResponse(response, {
+				success: true,
+				data: createLatencyOverview(requestUrl.searchParams.get("period")),
+			});
+			return;
+		case "/api/v1/setting/wallpaper": {
+			let raw = "";
+			request.on("data", (chunk) => {
+				raw += chunk;
+			});
+			request.on("end", () => {
+				if (isGuest)
+					return jsonResponse(
+						response,
+						{ success: false, error: "unauthorized" },
+						401,
+					);
+				if (request.headers["content-type"] === "application/json")
+					siteWallpaper = JSON.parse(raw).url;
+				jsonResponse(response, { success: true, data: { url: siteWallpaper } });
+			});
+			return;
+		}
 		case "/api/v1/server-group":
 			jsonResponse(response, { success: true, data: serverGroups });
 			return;
@@ -552,7 +684,7 @@ const httpServer = http.createServer((request, response) => {
 				success: true,
 				data: {
 					services,
-					cycle_transfer_stats: {},
+					cycle_transfer_stats: serverCount === 0 ? {} : createCycleStats(),
 				},
 			});
 			return;

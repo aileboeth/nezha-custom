@@ -14,6 +14,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import Footer from "./components/Footer";
 import Header, { RefreshToast } from "./components/Header";
 import LocalErrorBoundary from "./components/LocalErrorBoundary";
+import PageSkeleton from "./components/loading/PageSkeleton";
 import { ServerDetailPageLoading } from "./components/loading/ServerDetailLoading";
 import RetryableLazy from "./components/RetryableLazy";
 import { ThemeCustomOverlay } from "./features/theme-custom/ThemeCustomOverlay";
@@ -21,7 +22,10 @@ import {
 	mergeThemeConfig,
 	ThemeCustomProvider,
 } from "./features/theme-custom/theme-config";
+import { WallpaperLayer } from "./features/wallpaper/WallpaperLayer";
+import { restoreOwnWallpaper, toneOf } from "./features/wallpaper/wallpaper";
 import { useBackground } from "./hooks/use-background";
+import { useMediaQuery } from "./hooks/use-media-query";
 import { useTheme } from "./hooks/use-theme";
 import { InjectContext } from "./lib/inject";
 import { fetchSetting } from "./lib/nezha-api";
@@ -165,6 +169,26 @@ const MainApp: React.FC = () => {
 		}
 	}, [forceTheme, setTheme]);
 
+	useEffect(() => {
+		void restoreOwnWallpaper().then((found) => {
+			if (found) refreshRuntimeConfig();
+		});
+	}, []);
+
+	// Visitors who never picked a theme get the one that suits the wallpaper.
+	const wide = useMediaQuery("(min-width: 640px)");
+	const tone = toneOf(
+		wide
+			? customBackgroundImage
+			: customMobileBackgroundImage || customBackgroundImage,
+	);
+	useEffect(() => {
+		if (!tone || forceTheme || safeLocalStorage.getItem("vite-ui-theme"))
+			return;
+		setTheme(tone);
+		safeLocalStorage.removeItem("vite-ui-theme");
+	}, [tone, forceTheme, setTheme]);
+
 	const initialBackendError = !settingData ? toError(error) : null;
 
 	const configurationLoading =
@@ -181,25 +205,10 @@ const MainApp: React.FC = () => {
 					</div>
 				)}
 				{/* 固定定位的背景层 */}
-				{customBackgroundImage && (
-					<div
-						className={cn(
-							"nz-bg-layer fixed inset-0 z-0 bg-cover min-h-lvh bg-no-repeat bg-center dark:brightness-75",
-							{
-								"hidden sm:block": customMobileBackgroundImage,
-							},
-						)}
-						style={{ backgroundImage: `url(${customBackgroundImage})` }}
-					/>
-				)}
-				{customMobileBackgroundImage && (
-					<div
-						className={cn(
-							"nz-bg-layer fixed inset-0 z-0 bg-cover min-h-lvh bg-no-repeat bg-center sm:hidden dark:brightness-75",
-						)}
-						style={{ backgroundImage: `url(${customMobileBackgroundImage})` }}
-					/>
-				)}
+				<WallpaperLayer
+					image={customBackgroundImage}
+					mobileImage={customMobileBackgroundImage}
+				/>
 				<div
 					className={cn("app-shell flex w-full flex-col", {
 						"bg-background": !customBackgroundImage,
@@ -235,7 +244,7 @@ const MainApp: React.FC = () => {
 										<RetryableLazy
 											load={loadLatencyMatrix}
 											componentProps={{}}
-											fallback={<ServerDetailPageLoading />}
+											fallback={<PageSkeleton />}
 											title={t("latencyMatrix.title", "全节点延迟与稳定性总览")}
 											resetKey={pathname}
 										/>
@@ -247,7 +256,7 @@ const MainApp: React.FC = () => {
 										<RetryableLazy
 											load={loadSubscriptions}
 											componentProps={{}}
-											fallback={<ServerDetailPageLoading />}
+											fallback={<PageSkeleton />}
 											title={t("subscriptions.navLabel", "订阅")}
 											resetKey={pathname}
 										/>

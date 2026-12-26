@@ -99,6 +99,7 @@ func routers(r *gin.Engine, frontendDist fs.FS) {
 	// （GHSA-8fgr-wx8p-v6q7）。
 	api := r.Group("api/v1", restRequestBodyLimitMiddleware(restAPIRequestMaxBodyBytes))
 	api.GET("/health", getHAHealth)
+	api.GET("/wallpaper/:file", getWallpaper)
 	api.POST("/ha/standby-sync", receiveStandbySync)
 	api.GET("/ha/standby-presence", serveStandbyPresence)
 	api.POST("/login", rlPublicAuth, authMiddleware.LoginHandler)
@@ -251,6 +252,8 @@ func routers(r *gin.Engine, frontendDist fs.FS) {
 	auth.GET("/online-user", restScopeMiddleware(model.ScopeAdminAll), pAdminHandler(listOnlineUser))
 	auth.POST("/online-user/batch-block", restScopeMiddleware(model.ScopeAdminAll), adminHandler(batchBlockOnlineUser))
 	auth.PATCH("/setting", restScopeMiddleware(model.ScopeAdminAll), adminHandler(updateConfig))
+	auth.POST("/setting/wallpaper", restScopeMiddleware(model.ScopeAdminAll), adminHandler(setWallpaper))
+	auth.POST("/setting/wallpaper/part", restScopeMiddleware(model.ScopeAdminAll), adminHandler(uploadWallpaperPart))
 	auth.POST("/setting/expiry-notify/test", restScopeMiddleware(model.ScopeAdminAll), adminHandler(testExpiryNotification))
 	auth.POST("/inspections/run-all", rlHeavyAdmin, restScopeMiddleware(model.ScopeAdminAll), adminHandler(runAllServerInspections))
 	auth.POST("/inspections/:id/run", restScopeMiddleware(model.ScopeAdminAll), adminHandler(runServerInspection))

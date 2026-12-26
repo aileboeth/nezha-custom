@@ -34,7 +34,7 @@ export function ServerList({
 				)}
 			</section>
 		) : (
-			<section className="grid grid-cols-1 gap-2 md:grid-cols-2 mt-6 server-card-list">
+			<section className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 server-card-list">
 				{filteredServers.map((serverInfo, index) =>
 					index >= 10 ? (
 						<div key={serverInfo.id} className="nz-deferred-card">

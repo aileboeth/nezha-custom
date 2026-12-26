@@ -1,28 +1,118 @@
-import { memo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
-import { CardUptimeBar } from "@/components/CardUptimeBar";
+import { Link, useNavigate } from "react-router-dom";
+import { CardLatency } from "@/components/CardLatency";
 import ServerFlag from "@/components/ServerFlag";
-import ServerUsageBar from "@/components/ServerUsageBar";
-import { CardTrafficBar } from "@/features/theme-custom/CardTrafficBar";
-import { RemainingValueBadge } from "@/features/theme-custom/RemainingValueBadge";
-import { useThemeConfig } from "@/features/theme-custom/theme-config";
-import { CardPingBoard } from "@/features/theme-custom/TriNetworkPing";
-import { formatBytes } from "@/lib/format";
 import {
-	GetFontLogoClass,
-	GetOsName,
-	MageMicrosoftWindows,
-} from "@/lib/logo-class";
+	extractCycleTrafficMap,
+	parseServerBilling,
+} from "@/features/theme-custom/server-billing";
+import { useThemeConfig } from "@/features/theme-custom/theme-config";
 import { saveMainPageScrollPosition } from "@/lib/navigation";
-import { useRuntimeConfig } from "@/lib/runtime-config";
+import { fetchService } from "@/lib/nezha-api";
 import { preloadServerDetail } from "@/lib/server-detail-preload";
-import { cn, formatNezhaInfo, parsePublicNote } from "@/lib/utils";
+import { cn, formatNezhaInfo } from "@/lib/utils";
 import type { NezhaServer } from "@/types/nezha-api";
-import BillingInfo from "./billingInfo";
-import PlanInfo from "./PlanInfo";
-import { Badge } from "./ui/badge";
 import { Card } from "./ui/card";
+
+const UNITS = ["B", "KB", "MB", "GB", "TB", "PB"];
+
+/** Three significant digits: 1.26 KB, 44.7 GB, 442 MB. */
+function shortBytes(bytes: number): string {
+	let size = Math.max(0, bytes || 0);
+	let unit = 0;
+	while (size >= 1000 && unit < UNITS.length - 1) {
+		size /= 1024;
+		unit += 1;
+	}
+	const digits = unit === 0 || size >= 100 ? 0 : size >= 10 ? 1 : 2;
+	return `${size.toFixed(digits)} ${UNITS[unit]}`;
+}
+
+/** "10TB/月" -> bytes; 0 when the plan names no amount. */
+function planQuota(volume: string): number {
+	const match = /([\d.]+)\s*([GT])i?B?/i.exec(volume);
+	if (!match) return 0;
+	return Number(match[1]) * 1024 ** (match[2].toUpperCase() === "T" ? 4 : 3);
+}
+
+function shortDuration(seconds: number): string {
+	if (seconds >= 86_400) return `${Math.floor(seconds / 86_400)} 天`;
+	if (seconds >= 3600) return `${Math.floor(seconds / 3600)} 小时`;
+	return `${Math.max(1, Math.floor(seconds / 60))} 分钟`;
+}
+
+const Chip = ({
+	children,
+	className,
+}: {
+	children: React.ReactNode;
+	className?: string;
+}) => (
+	<span
+		className={cn(
+			"rounded-full bg-foreground/6 px-2 py-0.5 text-[11px] whitespace-nowrap text-muted-foreground ring-1 ring-foreground/8",
+			className,
+		)}
+	>
+		{children}
+	</span>
+);
+
+function Metric({
+	label,
+	percent,
+	value,
+	detail,
+}: {
+	label: string;
+	percent: number | null;
+	value: string;
+	detail: string;
+}) {
+	return (
+		<div className="min-w-0">
+			<div className="flex items-baseline justify-between gap-2 text-xs">
+				<span className="text-muted-foreground">{label}</span>
+				<span className="font-semibold tabular-nums">{value}</span>
+			</div>
+			<div className="mt-1.5 h-1 overflow-hidden rounded-full bg-foreground/10">
+				{percent !== null && (
+					<div
+						className={cn(
+							"h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none",
+							percent >= 90
+								? "bg-rose-500"
+								: percent >= 70
+									? "bg-amber-500"
+									: "bg-emerald-500",
+						)}
+						style={{ width: `${Math.min(100, Math.max(1, percent))}%` }}
+					/>
+				)}
+			</div>
+			<p className="mt-1.5 truncate text-[11px] tabular-nums text-muted-foreground">
+				{detail}
+			</p>
+		</div>
+	);
+}
+
+function useCycleTraffic(serverId: number) {
+	const { data } = useQuery({
+		queryKey: ["service"],
+		queryFn: () => fetchService(),
+		staleTime: 25_000,
+		retry: false,
+	});
+	const stats = data?.data?.cycle_transfer_stats;
+	return useMemo(
+		() => extractCycleTrafficMap(stats).get(serverId),
+		[stats, serverId],
+	);
+}
 
 function ServerCard({
 	now,
@@ -33,293 +123,190 @@ function ServerCard({
 }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const {
-		name,
-		country_code,
-		online,
-		cpu,
-		up,
-		down,
-		mem,
-		stg,
-		net_in_transfer,
-		net_out_transfer,
-		public_note,
-		platform,
-	} = formatNezhaInfo(now, serverInfo);
+	const { remaining_value } = useThemeConfig();
+	const traffic = useCycleTraffic(serverInfo.id);
+	const info = formatNezhaInfo(now, serverInfo);
+	const { online, cpu, mem, stg } = info;
+	const { state, host } = serverInfo;
+	const href = `/server/${serverInfo.id}`;
 
-	const cardClick = () => {
-		saveMainPageScrollPosition();
-		navigate(`/server/${serverInfo.id}`);
-	};
-
-	const showFlag = true;
-
-	const {
-		backgroundImage: customBackgroundImage,
-		showNetTransfer,
-		fixedTopServerName,
-	} = useRuntimeConfig();
-	const { traffic_bar } = useThemeConfig();
-
-	const parsedData = parsePublicNote(public_note);
-
-	return online ? (
-		<Card
-			className={cn(
-				"flex cursor-pointer flex-col items-stretch justify-start gap-2.5 p-3 transition-all hover:shadow-sm hover:ring-stone-300 md:px-5 dark:hover:ring-stone-700",
+	const billing = useMemo(
+		() =>
+			parseServerBilling(
 				{
-					"bg-card/70": customBackgroundImage,
-				},
-			)}
-			onClick={cardClick}
+					id: serverInfo.id,
+					name: serverInfo.name,
+					country_code: serverInfo.country_code,
+					public_note: serverInfo.public_note,
+				} as NezhaServer,
+				remaining_value.default_currency || "$",
+			),
+		[
+			serverInfo.id,
+			serverInfo.name,
+			serverInfo.country_code,
+			serverInfo.public_note,
+			remaining_value.default_currency,
+		],
+	);
+
+	const lastActive = info.last_active_time_string
+		? Date.parse(serverInfo.last_active)
+		: 0;
+	const days = billing?.remainingDays ?? null;
+	const plan = billing?.trafficVol ?? "";
+	const quota =
+		traffic && traffic.max > 0 ? traffic.max : traffic ? planQuota(plan) : 0;
+	const used =
+		traffic?.transfer ?? info.net_in_transfer + info.net_out_transfer;
+	const usedPercent = quota ? (used / quota) * 100 : null;
+	const reset = traffic ? new Date(traffic.to) : null;
+
+	return (
+		<Card
+			onClick={() => {
+				saveMainPageScrollPosition();
+				navigate(href);
+			}}
 			onPointerEnter={preloadServerDetail}
 			onPointerDown={preloadServerDetail}
 			onFocus={preloadServerDetail}
+			className="flex h-full cursor-pointer flex-col gap-3.5 p-4 transition-shadow hover:ring-foreground/25"
 		>
+			<div>
+				<div className="flex items-center gap-2">
+					<span
+						className={cn(
+							"size-2 shrink-0 rounded-full",
+							online ? "bg-emerald-500" : "bg-rose-500",
+						)}
+					/>
+					<Link
+						to={href}
+						title={serverInfo.name}
+						onClick={(event) => {
+							event.stopPropagation();
+							saveMainPageScrollPosition();
+						}}
+						className="min-w-0 truncate text-[15px] font-semibold"
+					>
+						{serverInfo.name}
+					</Link>
+					<ServerFlag
+						country_code={serverInfo.country_code}
+						className="ml-auto shrink-0 text-sm"
+					/>
+				</div>
+				<div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+					{online ? (
+						<Chip>在线 {shortDuration(info.uptime)}</Chip>
+					) : (
+						<Chip className="bg-rose-500/12 text-rose-700 ring-rose-500/25 dark:text-rose-300">
+							{lastActive
+								? `离线 ${shortDuration((now - lastActive) / 1000)}`
+								: "从未上线"}
+						</Chip>
+					)}
+					{billing && !billing.isFree && (
+						<Chip>
+							{billing.currencySymbol}
+							{billing.price} / {billing.cycleLabel}
+						</Chip>
+					)}
+					{billing?.bandwidth && <Chip>{billing.bandwidth}</Chip>}
+					{(billing?.routing || billing?.merchant) && (
+						<Chip className="ml-auto">
+							{billing.routing || billing.merchant}
+						</Chip>
+					)}
+				</div>
+			</div>
+
 			<div
 				className={cn(
-					"flex w-full flex-col items-center justify-start gap-3",
-					{
-						"flex-col": fixedTopServerName,
-						"lg:flex-row": !fixedTopServerName,
-					},
+					"grid grid-cols-2 gap-x-4 gap-y-3",
+					!online && "opacity-45",
 				)}
 			>
-				<section
-					className={cn("grid items-center gap-2", {
-						"lg:w-40": !fixedTopServerName,
-					})}
-					style={{ gridTemplateColumns: "auto auto 1fr" }}
-				>
-				<span className="h-2 w-2 shrink-0 rounded-full bg-green-500 self-center"></span>
-				<div
-					className={cn(
-						"flex items-center justify-center",
-						showFlag ? "min-w-[17px]" : "min-w-0",
-					)}
-				>
-					{showFlag ? <ServerFlag country_code={country_code} /> : null}
-				</div>
-				<div className="relative flex flex-col">
-					<p
+				<Metric
+					label="CPU"
+					percent={cpu}
+					value={`${cpu.toFixed(1)}%`}
+					detail={`负载 ${[state.load_1, state.load_5, state.load_15]
+						.map((load) => (load || 0).toFixed(2))
+						.join(" · ")}`}
+				/>
+				<Metric
+					label={t("serverCard.mem")}
+					percent={mem}
+					value={`${mem.toFixed(1)}%`}
+					detail={`${shortBytes(state.mem_used)} / ${shortBytes(host.mem_total)}`}
+				/>
+				<Metric
+					label={t("serverCard.stg")}
+					percent={stg}
+					value={`${stg.toFixed(1)}%`}
+					detail={`${shortBytes(state.disk_used)} / ${shortBytes(host.disk_total)}`}
+				/>
+				<Metric
+					label={traffic ? "本期流量" : "总流量"}
+					percent={usedPercent}
+					value={
+						usedPercent === null
+							? shortBytes(used)
+							: `${usedPercent.toFixed(1)}%`
+					}
+					detail={[
+						quota
+							? `${shortBytes(used)} / ${shortBytes(quota)}`
+							: /不限|unlimited/i.test(plan)
+								? "不限量"
+								: "",
+						reset && !Number.isNaN(reset.getTime())
+							? `${reset.getMonth() + 1}.${reset.getDate()} 重置`
+							: "",
+					]
+						.filter(Boolean)
+						.join(" · ")}
+				/>
+			</div>
+
+			<div className="flex items-center gap-3 text-xs tabular-nums">
+				{online && (
+					<>
+						<span
+							title={t("serverCard.upload")}
+							className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400"
+						>
+							<ArrowUp className="size-3" aria-hidden="true" />
+							{shortBytes(state.net_out_speed)}/s
+						</span>
+						<span
+							title={t("serverCard.download")}
+							className="flex items-center gap-1"
+						>
+							<ArrowDown className="size-3" aria-hidden="true" />
+							{shortBytes(state.net_in_speed)}/s
+						</span>
+					</>
+				)}
+				{billing && (days !== null || billing.isNeverExpire) && (
+					<span
 						className={cn(
-							"break-normal font-bold tracking-tight",
-							showFlag ? "text-xs " : "text-sm",
+							"ml-auto truncate text-[11px] text-muted-foreground",
+							days !== null &&
+								(days < 0 || (days <= 7 && !billing.autoRenewal)) &&
+								"font-medium text-rose-600 dark:text-rose-400",
 						)}
 					>
-						{name}
-					</p>
-					<div
-						className={cn("hidden lg:block", {
-							"lg:hidden": fixedTopServerName,
-						})}
-					>
-						{parsedData?.billingDataMod && (
-							<BillingInfo parsedData={parsedData} />
-						)}
-					</div>
-				</div>
-			</section>
-			<div
-				className={cn("flex items-center gap-2 -mt-2 lg:hidden", {
-					"lg:flex": fixedTopServerName,
-				})}
-			>
-				{parsedData?.billingDataMod && <BillingInfo parsedData={parsedData} />}
-			</div>
-			<div className="flex w-full flex-col items-center gap-2 lg:items-start">
-				<section
-					className={cn("grid grid-cols-5 items-center gap-3", {
-						"lg:grid-cols-6 lg:gap-4": fixedTopServerName,
-					})}
-				>
-					{fixedTopServerName && (
-						<div
-							className={
-								"hidden col-span-1 items-center lg:flex lg:flex-row gap-2"
-							}
-						>
-							<div className="text-xs font-semibold">
-								{platform.includes("Windows") ? (
-									<MageMicrosoftWindows className="size-[10px]" />
-								) : (
-									<p className={`fl-${GetFontLogoClass(platform)}`} />
-								)}
-							</div>
-							<div className={"flex w-14 flex-col"}>
-								<p className="text-xs text-muted-foreground">
-									{t("serverCard.system")}
-								</p>
-								<div className="flex items-center text-[10.5px] font-semibold">
-									{platform.includes("Windows")
-										? "Windows"
-										: GetOsName(platform)}
-								</div>
-							</div>
-						</div>
-					)}
-					<div className={"flex w-14 flex-col"}>
-						<p className="text-xs text-muted-foreground">{"CPU"}</p>
-						<div className="flex items-center text-xs font-semibold">
-							{cpu.toFixed(2)}%
-						</div>
-						<ServerUsageBar value={cpu} />
-					</div>
-					<div className={"flex w-14 flex-col"}>
-						<p className="text-xs text-muted-foreground">
-							{t("serverCard.mem")}
-						</p>
-						<div className="flex items-center text-xs font-semibold">
-							{mem.toFixed(2)}%
-						</div>
-						<ServerUsageBar value={mem} />
-					</div>
-					<div className={"flex w-14 flex-col"}>
-						<p className="text-xs text-muted-foreground">
-							{t("serverCard.stg")}
-						</p>
-						<div className="flex items-center text-xs font-semibold">
-							{stg.toFixed(2)}%
-						</div>
-						<ServerUsageBar value={stg} />
-					</div>
-					<div className={"flex w-14 flex-col"}>
-						<p className="text-xs text-muted-foreground">
-							{t("serverCard.upload")}
-						</p>
-						<div className="flex items-center text-xs font-semibold">
-							{up >= 1024
-								? `${(up / 1024).toFixed(2)}G/s`
-								: up >= 1
-									? `${up.toFixed(2)}M/s`
-									: `${(up * 1024).toFixed(2)}K/s`}
-						</div>
-					</div>
-					<div className={"flex w-14 flex-col"}>
-						<p className="text-xs text-muted-foreground">
-							{t("serverCard.download")}
-						</p>
-						<div className="flex items-center text-xs font-semibold">
-							{down >= 1024
-								? `${(down / 1024).toFixed(2)}G/s`
-								: down >= 1
-									? `${down.toFixed(2)}M/s`
-									: `${(down * 1024).toFixed(2)}K/s`}
-						</div>
-					</div>
-				</section>
-				{!traffic_bar.insert_after && (
-					<CardTrafficBar serverId={serverInfo.id} />
+						{days === null
+							? "长期有效"
+							: `${days < 0 ? `过期 ${-days}` : `剩 ${days}`} 天 / ${billing.expiryDateStr.slice(2).replace(/-/g, ".")}`}
+					</span>
 				)}
-				{showNetTransfer && (
-					<section className={"flex items-center w-full justify-between gap-1"}>
-						<Badge
-							variant="secondary"
-							className="items-center flex-1 justify-center rounded-[8px] text-nowrap text-[11px] border-muted-50 shadow-md shadow-neutral-200/30 dark:shadow-none"
-						>
-							{t("serverCard.upload")}:{formatBytes(net_out_transfer)}
-						</Badge>
-						<Badge
-							variant="outline"
-							className="items-center flex-1 justify-center rounded-[8px] text-nowrap text-[11px] shadow-md shadow-neutral-200/30 dark:shadow-none"
-						>
-							{t("serverCard.download")}:{formatBytes(net_in_transfer)}
-						</Badge>
-					</section>
-				)}
-				{traffic_bar.insert_after && (
-					<CardTrafficBar serverId={serverInfo.id} />
-				)}
-				{parsedData?.planDataMod ? (
-					<PlanInfo parsedData={parsedData} server={serverInfo} />
-				) : parsedData?.billingDataMod ? (
-					<section className="flex gap-1 items-center flex-wrap mt-0.5">
-						<RemainingValueBadge server={serverInfo} parsedData={parsedData} />
-					</section>
-				) : null}
-				<CardPingBoard serverId={serverInfo.id} />
 			</div>
-			</div>
-			<CardUptimeBar serverId={serverInfo.id} />
-		</Card>
-	) : (
-		<Card
-			className={cn(
-				"flex flex-col items-stretch justify-start gap-2.5 p-3 md:px-5 cursor-pointer hover:bg-accent/50 transition-colors",
-				showNetTransfer
-					? "lg:min-h-[91px] min-h-[123px]"
-					: "lg:min-h-[61px] min-h-[93px]",
-				{
-					"bg-card/70": customBackgroundImage,
-				},
-			)}
-			onClick={cardClick}
-			onPointerEnter={preloadServerDetail}
-			onPointerDown={preloadServerDetail}
-			onFocus={preloadServerDetail}
-		>
-			<div
-				className={cn(
-					"flex w-full flex-col items-center justify-start gap-3 sm:gap-0",
-					{
-						"flex-col": fixedTopServerName,
-						"lg:flex-row": !fixedTopServerName,
-					},
-				)}
-			>
-				<section
-					className={cn("grid items-center gap-2", {
-						"lg:w-40": !fixedTopServerName,
-					})}
-					style={{ gridTemplateColumns: "auto auto 1fr" }}
-				>
-				<span className="h-2 w-2 shrink-0 rounded-full bg-red-500 self-center"></span>
-				<div
-					className={cn(
-						"flex items-center justify-center",
-						showFlag ? "min-w-[17px]" : "min-w-0",
-					)}
-				>
-					{showFlag ? <ServerFlag country_code={country_code} /> : null}
-				</div>
-				<div className="relative flex flex-col">
-					<p
-						className={cn(
-							"break-normal font-bold tracking-tight max-w-[108px]",
-							showFlag ? "text-xs" : "text-sm",
-						)}
-					>
-						{name}
-					</p>
-					<div
-						className={cn("hidden lg:block", {
-							"lg:hidden": fixedTopServerName,
-						})}
-					>
-						{parsedData?.billingDataMod && (
-							<BillingInfo parsedData={parsedData} />
-						)}
-					</div>
-				</div>
-			</section>
-			<div
-				className={cn("flex items-center gap-2 lg:hidden", {
-					"lg:flex": fixedTopServerName,
-				})}
-			>
-				{parsedData?.billingDataMod && <BillingInfo parsedData={parsedData} />}
-			</div>
-			{parsedData?.planDataMod ? (
-				<PlanInfo parsedData={parsedData} server={serverInfo} />
-			) : parsedData?.billingDataMod ? (
-				<section className="flex gap-1 items-center flex-wrap mt-0.5">
-					<RemainingValueBadge server={serverInfo} parsedData={parsedData} />
-				</section>
-			) : null}
-			<CardTrafficBar serverId={serverInfo.id} />
-			</div>
-			<CardUptimeBar serverId={serverInfo.id} />
+
+			<CardLatency serverId={serverInfo.id} />
 		</Card>
 	);
 }
