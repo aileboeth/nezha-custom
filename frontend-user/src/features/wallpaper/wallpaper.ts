@@ -1,10 +1,9 @@
 import { requestJson } from "@/lib/http";
 import { getCsrfToken } from "@/lib/nezha-api";
 import { safeLocalStorage } from "@/lib/storage";
-import { loadOwnFiles, type OwnFiles, saveOwnFiles } from "./own-files";
 
 export type Tone = "light" | "dark";
-/** Wide screens and phones each have their own site default. */
+/** Wide screens and phones each have their own wallpaper. */
 export type Slot = "desktop" | "mobile";
 
 /** Built in, drawn by scripts/make-wallpapers.mjs. */
@@ -23,64 +22,24 @@ const PART_BYTES = 1000 * 1024;
 const PARALLEL_PARTS = 4;
 const MAX_EDGE = 3840;
 
-const STORAGE_KEY = "nz-wallpaper";
-/** Stored instead of a URL when the visitor's own file is in use. */
-const OWN = "own";
-
-let own: { url: string; video?: string; tone: Tone } | undefined;
-let ownFiles: OwnFiles | undefined;
-
-function publishOwn(files: OwnFiles) {
-	if (own) {
-		URL.revokeObjectURL(own.url);
-		if (own.video) URL.revokeObjectURL(own.video);
-	}
-	ownFiles = files;
-	own = {
-		url: URL.createObjectURL(files.image),
-		video: files.video && URL.createObjectURL(files.video),
-		tone: files.tone,
-	};
+export interface WallpaperFiles {
+	/** The picture itself, or the still frame of the video. */
+	image: Blob;
+	video?: Blob;
+	tone: Tone;
 }
 
-/**
- * This browser's own choice: undefined = the site's default, "" = no wallpaper
- * (or its file is still being read), otherwise a URL.
- */
-export function getPersonalWallpaper(): string | undefined {
-	const stored = safeLocalStorage.getItem(STORAGE_KEY) ?? undefined;
-	return stored === OWN ? (own?.url ?? "") : stored;
+/** Visitors could once pick their own wallpaper; it may have left a big file. */
+export function forgetPersonalWallpaper() {
+	if (safeLocalStorage.getItem("nz-wallpaper") === null) return;
+	safeLocalStorage.removeItem("nz-wallpaper");
+	// Picking one also set the theme; from now on it follows the site's wallpaper.
+	safeLocalStorage.removeItem("vite-ui-theme");
+	indexedDB?.deleteDatabase("nz-wallpaper");
 }
-
-export function choosePersonalWallpaper(url: string | undefined) {
-	if (url === undefined) safeLocalStorage.removeItem(STORAGE_KEY);
-	else
-		safeLocalStorage.setItem(STORAGE_KEY, own && url === own.url ? OWN : url);
-}
-
-export async function keepOwnWallpaper(files: OwnFiles) {
-	await saveOwnFiles(files);
-	publishOwn(files);
-	safeLocalStorage.setItem(STORAGE_KEY, OWN);
-}
-
-/** Reads the visitor's own file at startup; resolves to true when it matters. */
-export async function restoreOwnWallpaper(): Promise<boolean> {
-	if (own || safeLocalStorage.getItem(STORAGE_KEY) !== OWN) return false;
-	const files = await loadOwnFiles().catch(() => undefined);
-	if (files) publishOwn(files);
-	// Cleared by the browser: go back to the site's default.
-	else safeLocalStorage.removeItem(STORAGE_KEY);
-	return true;
-}
-
-/** The own file, for its tile in the picker, whether or not it is in use. */
-export const getOwnWallpaper = () => own;
-
 /** Whether light or dark cards read better on a wallpaper; undefined = unknown. */
 export function toneOf(url: string | undefined): Tone | undefined {
 	if (!url) return undefined;
-	if (own && url === own.url) return own.tone;
 	return (
 		WALLPAPERS.find((item) => item.url === url)?.tone ??
 		(/[?&]tone=(light|dark)\b/.exec(url)?.[1] as Tone | undefined)
@@ -90,7 +49,6 @@ export function toneOf(url: string | undefined): Tone | undefined {
 /** The video of an animated wallpaper; its URL itself is the still frame. */
 export function videoOf(url: string | undefined): string | undefined {
 	if (!url) return undefined;
-	if (own && url === own.url) return own.video;
 	const match =
 		/^(\/api\/v1\/wallpaper\/\w+)\?(v=\d+).*&video=(mp4|webm)\b/.exec(url);
 	return match ? `${match[1]}.${match[3]}?${match[2]}` : undefined;
@@ -139,7 +97,7 @@ async function isAnimated(file: File) {
 	return String.fromCharCode(...head).includes("ANIM");
 }
 
-function readVideo(file: File): Promise<OwnFiles> {
+function readVideo(file: File): Promise<WallpaperFiles> {
 	return new Promise((resolve, reject) => {
 		const video = document.createElement("video");
 		const url = URL.createObjectURL(file);
@@ -183,7 +141,7 @@ function readVideo(file: File): Promise<OwnFiles> {
 }
 
 /** Turns a picked file into a still picture, plus the video if it is one. */
-export async function readWallpaperFile(file: File): Promise<OwnFiles> {
+export async function readWallpaperFile(file: File): Promise<WallpaperFiles> {
 	if (file.size > MAX_FILE_BYTES)
 		throw new Error(
 			`文件有 ${Math.round(file.size / 1048576)} MB，最大只能 200 MB`,
@@ -237,17 +195,17 @@ async function upload(file: Blob, onSent: (bytes: number) => void) {
 	return id;
 }
 
-/** Admin only: what everyone sees who has not picked a wallpaper of their own. */
+/** Admin only: sets what everyone sees, a built-in picture or a file. */
 export async function saveSiteWallpaper(
 	slot: Slot,
-	url: string,
-	onProgress: (fraction: number) => void,
+	source: string | WallpaperFiles,
+	onProgress: (fraction: number) => void = () => {},
 ) {
 	const finish = (body: object) =>
 		post("", JSON.stringify({ slot, ...body }), "application/json");
-	if (!own || url !== own.url || !ownFiles) return finish({ url });
+	if (typeof source === "string") return finish({ url: source });
 
-	const { image, video, tone } = ownFiles;
+	const { image, video, tone } = source;
 	const total = image.size + (video?.size ?? 0);
 	let sent = 0;
 	const onSent = (bytes: number) => {

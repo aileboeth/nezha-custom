@@ -57,7 +57,7 @@ nezha-custom/
 ### 本 fork 新增：壁纸、动效与公开浏览
 
 - 动效（`frontend-user/src/features/motion/`，原生 CSS + View Transitions，无额外依赖）：卡片随鼠标倾斜与反光、卡片到详情页的连续转场、滚动数字、按钮回弹、手机端可拖动的底部抽屉；都只在操作或数值变化时播放，并遵循系统的“减少动态效果”。
-- 右上角「换壁纸」：内置 6 张（`frontend-user/scripts/make-wallpapers.mjs` 生成），也可用自己的图片、GIF 或视频（MP4 / WebM，最大 200 MB），只存在当前浏览器；管理员可分别设为电脑、手机的全站默认，文件存放在 `data/wallpaper/`。
+- 壁纸由管理员决定：登录后右上角「换壁纸」，电脑和手机分别设置，内置 6 张（`frontend-user/scripts/make-wallpapers.mjs` 生成），也可上传图片、GIF 或视频（MP4 / WebM，最大 200 MB），文件存放在 `data/wallpaper/`。游客没有这个按钮，接口也会拒绝。管理后台固定使用静态粉色背景。
 - 公开浏览：`config.yaml` 里 `force_auth: false`。游客看不到体检报告中的 IP 和路由跳点，也没有资产统计等工具；价格和到期日（`public_note`）是公开的。
 ## 1. 本地构建面板 Docker 镜像（需 Docker Desktop 或 WSL）
 

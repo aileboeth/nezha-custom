@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { videoOf } from "./wallpaper";
@@ -14,6 +14,8 @@ function useMotionAllowed() {
 
 function Video({ src }: { src: string }) {
 	const ref = useRef<HTMLVideoElement>(null);
+	// Until enough is there to play without stopping, the still frame stays.
+	const [ready, setReady] = useState(false);
 	useEffect(() => {
 		const video = ref.current;
 		if (!video) return;
@@ -37,7 +39,11 @@ function Video({ src }: { src: string }) {
 			preload="auto"
 			aria-hidden="true"
 			tabIndex={-1}
-			className="absolute inset-0 size-full object-cover"
+			onCanPlayThrough={() => setReady(true)}
+			className={cn(
+				"absolute inset-0 size-full object-cover transition-opacity duration-1000",
+				!ready && "opacity-0",
+			)}
 		/>
 	);
 }

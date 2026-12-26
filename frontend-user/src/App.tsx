@@ -24,7 +24,10 @@ import {
 	ThemeCustomProvider,
 } from "./features/theme-custom/theme-config";
 import { WallpaperLayer } from "./features/wallpaper/WallpaperLayer";
-import { restoreOwnWallpaper, toneOf } from "./features/wallpaper/wallpaper";
+import {
+	forgetPersonalWallpaper,
+	toneOf,
+} from "./features/wallpaper/wallpaper";
 import { useBackground } from "./hooks/use-background";
 import { useMediaQuery } from "./hooks/use-media-query";
 import { useTheme } from "./hooks/use-theme";
@@ -180,11 +183,7 @@ const MainApp: React.FC = () => {
 		}
 	}, [forceTheme, setTheme]);
 
-	useEffect(() => {
-		void restoreOwnWallpaper().then((found) => {
-			if (found) refreshRuntimeConfig();
-		});
-	}, []);
+	useEffect(forgetPersonalWallpaper, []);
 
 	// Visitors who never picked a theme get the one that suits the wallpaper.
 	const wide = useMediaQuery("(min-width: 640px)");

@@ -7,9 +7,9 @@
         <script>
             // Before the first paint: the theme must not flash, nor the page change over into it.
             ;(() => {
-                let theme = "system"
+                let theme = "light"
                 try {
-                    theme = localStorage.getItem("vite-ui-theme") || theme
+                    theme = localStorage.getItem("nz-admin-theme") || theme
                 } catch (_) {}
                 if (theme === "system")
                     theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"

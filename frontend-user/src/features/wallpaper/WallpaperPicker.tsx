@@ -8,24 +8,15 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/popover";
 import { reveal } from "@/features/motion/reveal";
+import { Segmented } from "@/features/panels/ToolPanel";
 import { useLoginUser } from "@/hooks/use-login-user";
-import { useTheme } from "@/hooks/use-theme";
-import {
-	readRuntimeConfig,
-	refreshRuntimeConfig,
-	useRuntimeConfig,
-} from "@/lib/runtime-config";
+import { fetchSetting } from "@/lib/nezha-api";
+import { useRuntimeConfig } from "@/lib/runtime-config";
 import { cn } from "@/lib/utils";
 import {
-	choosePersonalWallpaper,
-	getOwnWallpaper,
-	getPersonalWallpaper,
-	keepOwnWallpaper,
 	readWallpaperFile,
 	type Slot,
 	saveSiteWallpaper,
-	type Tone,
-	toneOf,
 	WALLPAPERS,
 } from "./wallpaper";
 
@@ -68,65 +59,39 @@ function Tile({
 	);
 }
 
-const SLOTS: { slot: Slot; label: string }[] = [
-	{ slot: "desktop", label: "电脑" },
-	{ slot: "mobile", label: "手机" },
-];
+const SLOTS = [
+	["desktop", "电脑"],
+	["mobile", "手机"],
+] as const;
 
-/** A choice stays in this browser; an admin can also make it everyone's default. */
+/** Sets the wallpaper of the site. Only an admin gets to see the button. */
 export function WallpaperPicker() {
-	const { backgroundImage } = useRuntimeConfig();
-	const { setTheme } = useTheme();
-	const { isAuthenticated } = useLoginUser();
+	const { data } = useLoginUser();
+	const isAdmin = Boolean(data?.data?.id) && !data?.data?.role;
+	return isAdmin ? <Picker /> : null;
+}
+
+function Picker() {
+	const { backgroundImage, mobileBackgroundImage } = useRuntimeConfig();
 	const client = useQueryClient();
 	const input = useRef<HTMLInputElement>(null);
-	const [message, setMessage] = useState<{ text: string; bad?: boolean }>();
+	const [slot, setSlot] = useState<Slot>("desktop");
 	const [progress, setProgress] = useState(0);
-	const personal = getPersonalWallpaper();
-	const own = getOwnWallpaper();
-	const ownActive = Boolean(own && backgroundImage === own.url);
+	const current = slot === "mobile" ? mobileBackgroundImage : backgroundImage;
+	const isUpload = Boolean(current?.startsWith("/api/v1/wallpaper/"));
 
-	const apply = (tone?: Tone) => {
-		reveal(() => {
-			refreshRuntimeConfig();
-			const next = tone ?? toneOf(readRuntimeConfig().backgroundImage);
-			if (next) setTheme(next);
-		});
-	};
-	const choose = (url: string | undefined) => {
-		setMessage(undefined);
-		choosePersonalWallpaper(url);
-		apply();
-	};
-
-	const open = useMutation({
-		mutationFn: async (file: File) => {
-			const files = await readWallpaperFile(file);
-			await keepOwnWallpaper(files);
-			return files.tone;
-		},
-		onMutate: () => setMessage(undefined),
-		onSuccess: apply,
-		onError: (cause) => setMessage({ text: cause.message, bad: true }),
-	});
-
-	const share = useMutation({
-		mutationFn: (slot: Slot) =>
-			saveSiteWallpaper(slot, backgroundImage ?? "", setProgress),
-		onMutate: () => {
+	const save = useMutation({
+		mutationFn: async (source: string | File) => {
 			setProgress(0);
-			setMessage(undefined);
+			await saveSiteWallpaper(
+				slot,
+				typeof source === "string" ? source : await readWallpaperFile(source),
+				setProgress,
+			);
+			const setting = await fetchSetting();
+			reveal(() => client.setQueryData(["setting"], setting));
 		},
-		onSuccess: async (_, slot) => {
-			await client.invalidateQueries({ queryKey: ["setting"] });
-			setMessage({
-				text: `已设为${slot === "mobile" ? "手机" : "电脑"}的全站默认`,
-			});
-		},
-		onError: (cause) =>
-			setMessage({ text: `没有保存成功：${cause.message}`, bad: true }),
 	});
-	const busy = open.isPending || share.isPending;
 
 	return (
 		<Popover>
@@ -144,42 +109,41 @@ export function WallpaperPicker() {
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent align="end" className="w-[300px] space-y-3 p-3">
-				<div className="grid grid-cols-3 gap-2">
+				<Segmented
+					label="设备"
+					options={SLOTS}
+					value={slot}
+					onChange={(next) => {
+						setSlot(next);
+						save.reset();
+					}}
+				/>
+				<fieldset disabled={save.isPending} className="grid grid-cols-3 gap-2">
 					{WALLPAPERS.map((item) => (
 						<Tile
 							key={item.url}
 							label={item.name}
 							image={item.url}
-							active={backgroundImage === item.url}
-							onClick={() => choose(item.url)}
+							active={current === item.url}
+							onClick={() => save.mutate(item.url)}
 						/>
 					))}
 					<Tile
-						label="不用壁纸"
-						active={!backgroundImage}
-						onClick={() => choose("")}
+						label={slot === "mobile" ? "和电脑一样" : "不用壁纸"}
+						active={!current}
+						onClick={() => save.mutate("")}
 					>
 						<Ban className="size-4" />
 					</Tile>
-					{own && (
-						<Tile
-							label={own.video ? "我的视频" : "我的图片"}
-							image={own.url}
-							active={ownActive}
-							onClick={() => choose(own.url)}
-						/>
-					)}
 					<Tile
-						label={open.isPending ? "处理中…" : own ? "换一个" : "上传"}
-						active={false}
-						onClick={() => !busy && input.current?.click()}
+						label={isUpload ? "换一个" : "上传"}
+						image={isUpload ? current : undefined}
+						active={isUpload}
+						onClick={() => input.current?.click()}
 					>
-						<ImagePlus className="size-4" />
+						{!isUpload && <ImagePlus className="size-4" />}
 					</Tile>
-				</div>
-				<p className="text-xs text-muted-foreground">
-					可以上传图片、GIF 或视频（MP4 / WebM，最大 200 MB）
-				</p>
+				</fieldset>
 				<input
 					ref={input}
 					type="file"
@@ -189,52 +153,27 @@ export function WallpaperPicker() {
 					onChange={(event) => {
 						const file = event.target.files?.[0];
 						event.target.value = "";
-						if (file) open.mutate(file);
+						if (file) save.mutate(file);
 					}}
 				/>
-				{message && (
-					<p
-						role={message.bad ? "alert" : "status"}
-						className={cn(
-							"text-xs",
-							message.bad
-								? "text-red-600 dark:text-red-400"
-								: "text-emerald-600 dark:text-emerald-400",
-						)}
-					>
-						{message.text}
-					</p>
-				)}
-				{personal !== undefined && (
-					<div className="space-y-2">
-						{isAuthenticated && (
-							<div className="flex gap-2">
-								{SLOTS.map(({ slot, label }) => (
-									<Button
-										key={slot}
-										size="sm"
-										className="h-8 flex-1 text-xs tabular-nums"
-										disabled={busy}
-										onClick={() => share.mutate(slot)}
-									>
-										{share.isPending && share.variables === slot
-											? `上传中 ${Math.round(progress * 100)}%`
-											: `设为${label}默认`}
-									</Button>
-								))}
-							</div>
-						)}
-						<Button
-							variant="outline"
-							size="sm"
-							className="h-8 w-full text-xs"
-							disabled={busy}
-							onClick={() => choose(undefined)}
-						>
-							恢复全站默认
-						</Button>
-					</div>
-				)}
+				<p
+					role={save.isError ? "alert" : "status"}
+					className={cn(
+						"text-xs text-muted-foreground tabular-nums",
+						save.isError && "text-red-600 dark:text-red-400",
+						save.isSuccess && "text-emerald-600 dark:text-emerald-400",
+					)}
+				>
+					{save.isError
+						? `没有保存成功：${save.error.message}`
+						: save.isPending
+							? progress > 0
+								? `上传中 ${Math.round(progress * 100)}%，先别关页面`
+								: "处理中…"
+							: save.isSuccess
+								? "已保存，所有人看到的都换了"
+								: "点了就对所有人生效。可以上传图片、GIF 或视频（MP4 / WebM，最大 200 MB）"}
+				</p>
 			</PopoverContent>
 		</Popover>
 	);

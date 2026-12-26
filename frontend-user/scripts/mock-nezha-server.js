@@ -352,7 +352,7 @@ function createCycleStats() {
 	};
 }
 
-let siteWallpaper = process.env.MOCK_WALLPAPER ?? "";
+const siteWallpaper = { desktop: process.env.MOCK_WALLPAPER ?? "", mobile: "" };
 
 function createOnlineHistory(server, days) {
 	const windowEnd = Math.floor(Date.now() / 1000) * 1000;
@@ -637,7 +637,8 @@ const httpServer = http.createServer((request, response) => {
 						custom_code: "",
 						theme_config: {
 							appearance: {
-								background_image: siteWallpaper,
+								background_image: siteWallpaper.desktop,
+								mobile_background_image: siteWallpaper.mobile,
 								background_blur: false,
 								hide_footer: false,
 								font_preset: "default",
@@ -670,9 +671,9 @@ const httpServer = http.createServer((request, response) => {
 						{ success: false, error: "unauthorized" },
 						401,
 					);
-				if (request.headers["content-type"] === "application/json")
-					siteWallpaper = JSON.parse(raw).url;
-				jsonResponse(response, { success: true, data: { url: siteWallpaper } });
+				const { slot, url } = JSON.parse(raw);
+				siteWallpaper[slot] = url;
+				jsonResponse(response, { success: true, data: { url } });
 			});
 			return;
 		}

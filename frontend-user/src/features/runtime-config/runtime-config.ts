@@ -6,7 +6,6 @@ import {
 	type SortType,
 } from "@/context/sort-context";
 import type { ThemeAppearanceConfig } from "@/features/theme-custom/theme-config";
-import { getPersonalWallpaper } from "@/features/wallpaper/wallpaper";
 import { safeSessionStorage } from "@/lib/storage";
 
 export interface RuntimeConfig {
@@ -71,22 +70,16 @@ export function readRuntimeConfig(): RuntimeConfig {
 			? JSON.stringify(fb.custom_links)
 			: undefined;
 
-	const wallpaper = getPersonalWallpaper();
-
 	const next: RuntimeConfig = {
 		forceTheme:
 			window.ForceTheme === "dark" || window.ForceTheme === "light"
 				? window.ForceTheme
 				: undefined,
 		backgroundImage:
-			wallpaper === undefined
-				? (text(window.CustomBackgroundImage) ?? text(fb?.background_image))
-				: text(wallpaper),
+			text(window.CustomBackgroundImage) ?? text(fb?.background_image),
 		mobileBackgroundImage:
-			wallpaper === undefined
-				? (text(window.CustomMobileBackgroundImage) ??
-					text(fb?.mobile_background_image))
-				: undefined,
+			text(window.CustomMobileBackgroundImage) ??
+			text(fb?.mobile_background_image),
 		forceShowServices: Boolean(window.ForceShowServices),
 		forceShowMap: Boolean(window.ForceShowMap),
 		forceCardInline: Boolean(window.ForceCardInline),

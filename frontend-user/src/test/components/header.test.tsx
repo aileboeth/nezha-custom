@@ -8,7 +8,6 @@ import Header, { RefreshToast } from "@/components/Header";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { CommandProvider } from "@/context/command-provider";
 import { ApiError } from "@/lib/http";
-import { readRuntimeConfig } from "@/lib/runtime-config";
 import { createSettingResponse } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/utils";
 
@@ -42,6 +41,7 @@ vi.mock("@/hooks/use-websocket-context", () => ({
 vi.mock("@/lib/nezha-api", () => ({
 	fetchLoginUser: headerMocks.fetchLoginUser,
 	fetchSetting: headerMocks.fetchSetting,
+	getCsrfToken: () => "",
 }));
 
 function settingResponse(siteName = "Nezha") {
@@ -267,29 +267,34 @@ describe("Header", () => {
 		);
 	});
 
-	it("keeps a picked wallpaper in this browser and can go back to the default", async () => {
+	it("lets only an admin change the wallpaper, for each kind of screen", async () => {
 		const user = userEvent.setup();
+		const visitor = renderHeader("/");
+		await screen.findAllByText("login");
+		expect(
+			screen.queryByRole("button", { name: "换壁纸" }),
+		).not.toBeInTheDocument();
+		visitor.unmount();
+
+		const fetchMock = vi.fn(
+			async (_url: string, _init: RequestInit) =>
+				new Response(JSON.stringify({ success: true })),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+		headerMocks.fetchLoginUser.mockResolvedValue(loginResponse());
 		renderHeader("/");
-		await screen.findByText("Nezha");
-		await user.click(screen.getByRole("button", { name: "换壁纸" }));
-		expect(screen.queryByText("恢复全站默认")).not.toBeInTheDocument();
-
+		await user.click(await screen.findByRole("button", { name: "换壁纸" }));
+		await user.click(screen.getByRole("button", { name: "手机" }));
 		await user.click(screen.getByRole("button", { name: "极光" }));
-		expect(readRuntimeConfig().backgroundImage).toBe("/wallpapers/aurora.svg");
-		expect(document.documentElement).toHaveClass("dark");
-		// Visitors cannot change it for everyone.
-		expect(screen.queryByText("设为电脑默认")).not.toBeInTheDocument();
-
-		await user.click(screen.getByRole("button", { name: "不用壁纸" }));
-		act(() => {
-			window.CustomBackgroundImage = "/site.png";
+		expect(await screen.findByText(/已保存/)).toBeInTheDocument();
+		const [url, init] = fetchMock.mock.calls[0];
+		expect(url).toBe("/api/v1/setting/wallpaper");
+		expect(JSON.parse(String(init.body))).toEqual({
+			slot: "mobile",
+			url: "/wallpapers/aurora.svg",
 		});
-		expect(readRuntimeConfig().backgroundImage).toBeUndefined();
-
-		await user.click(screen.getByRole("button", { name: "恢复全站默认" }));
-		expect(readRuntimeConfig().backgroundImage).toBe("/site.png");
+		vi.unstubAllGlobals();
 	});
-
 	it("shows the overview on the home page only", async () => {
 		const home = renderHeader("/");
 		expect(await screen.findByText(/overview/)).toBeInTheDocument();
