@@ -7,10 +7,10 @@ import { videoOf } from "./wallpaper";
 function useMotionAllowed() {
 	const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
 	const { connection } = navigator as Navigator & {
-		connection?: { saveData?: boolean; effectiveType?: string };
+		connection?: { saveData?: boolean };
 	};
-	const slow = /2g|3g/.test(connection?.effectiveType ?? "");
-	return !reduced && !connection?.saveData && !slow;
+	// Not effectiveType: it goes by latency, and a proxy alone makes that "3g".
+	return !reduced && !connection?.saveData;
 }
 
 function Video({ src }: { src: string }) {
